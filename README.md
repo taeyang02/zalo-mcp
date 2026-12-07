@@ -38,3 +38,7 @@ See [cache integration and operator vault](docs/CACHE_INTEGRATION.md). No live i
 ## Remote MCP staging
 
 See [Remote MCP and OAuth configuration](docs/REMOTE_MCP.md). Single-principal read-only HTTP transport; no verified live identity provider or ChatGPT connection yet.
+
+## Synthetic pilot
+
+See [isolated pilot runbook](docs/PILOT.md) and deploy/pilot examples. No deployment has occurred; live OAuth and GPT remain unverified.

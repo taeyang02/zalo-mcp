@@ -52,3 +52,7 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [x] Author single-principal HTTP resource server, OAuth metadata, strict introspection and local mock tests.
 - [ ] Combined CI, live Authentik compatibility, actual client OAuth discovery/registration, resource audience verification, dedicated isolated deployment and live authorized OA test.
 - [ ] License audit, multi-principal RBAC, fair rate limits, approval, admin and independent security review remain pending.
+
+## Batch mcp-pilot-04b
+- [x] Author format corrections, expanded remote fixture test, no-store headers and OAuth preflight/deployment examples.
+- [ ] Combined CI, target configuration verification, isolated authorized fixture deployment, live Authentik/GPT interoperability, independent review and dependency license gates.

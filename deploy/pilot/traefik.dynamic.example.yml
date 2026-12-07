@@ -1,0 +1,35 @@
+# Example only. Do NOT install or rename before explicit deployment approval.
+# Requires Traefik file provider, TLS entrypoint and certificate configured separately.
+# Backend loopback must be in the SAME network namespace as Traefik.
+http:
+  routers:
+    zalo-pilot:
+      rule: 'Host(`mcp.example.invalid`) && (Path(`/mcp`) || Path(`/.well-known/oauth-protected-resource`) || Path(`/.well-known/oauth-protected-resource/mcp`))'
+      entryPoints:
+        - websecure
+      service: zalo-pilot
+      middlewares:
+        - zalo-pilot-rate
+        - zalo-pilot-inflight
+      tls: {}
+  services:
+    zalo-pilot:
+      loadBalancer:
+        passHostHeader: true
+        serversTransport: zalo-pilot
+        servers:
+          - url: http://127.0.0.1:8765
+  middlewares:
+    zalo-pilot-rate:
+      rateLimit:
+        average: 4
+        period: 1s
+        burst: 8
+    zalo-pilot-inflight:
+      inFlightReq:
+        amount: 8
+  serversTransports:
+    zalo-pilot:
+      forwardingTimeouts:
+        dialTimeout: 3s
+        responseHeaderTimeout: 50s

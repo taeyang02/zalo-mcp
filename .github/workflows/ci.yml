@@ -2,7 +2,7 @@ name: Rust bootstrap checks
 on:
   workflow_dispatch:
   push:
-    branches: [batch/remote-mcp-04]
+    branches: [batch/mcp-pilot-04b]
 
 permissions:
   contents: read
@@ -40,6 +40,8 @@ jobs:
         run: python3 scripts/smoke.py
       - name: Offline IPC and gateway smoke
         run: python3 scripts/ipc_smoke.py
+      - name: OAuth preflight metadata fixture
+        run: python3 scripts/oauth_preflight.py --self-test
       - name: Offline operator vault smoke
         run: python3 scripts/vault_smoke.py
       - name: CLI denies unauthorized history before credentials

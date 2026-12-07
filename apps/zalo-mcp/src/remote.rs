@@ -214,7 +214,10 @@ impl Auth {
         let result = self
             .http
             .post(self.endpoint.clone())
-            .basic_auth(&self.introspection_id, Some(self.introspection_secret.as_str()))
+            .basic_auth(
+                &self.introspection_id,
+                Some(self.introspection_secret.as_str()),
+            )
             .form(&[("token", token), ("token_type_hint", "access_token")])
             .send()
             .await;
@@ -258,7 +261,9 @@ fn bearer(headers: &HeaderMap) -> Option<&str> {
     if !scheme.eq_ignore_ascii_case("bearer")
         || token.is_empty()
         || token.len() > MAX_TOKEN
-        || !token.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b))
+        || !token
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._~+/=".contains(&b))
     {
         return None;
     }
@@ -272,7 +277,9 @@ fn challenge(auth: &Auth, status: StatusCode, error: &str) -> Response {
         auth.metadata_url
     );
     if let Ok(value) = HeaderValue::from_str(&value) {
-        response.headers_mut().insert(header::WWW_AUTHENTICATE, value);
+        response
+            .headers_mut()
+            .insert(header::WWW_AUTHENTICATE, value);
     }
     response
 }
@@ -280,7 +287,10 @@ fn challenge(auth: &Auth, status: StatusCode, error: &str) -> Response {
 async fn authorize(State(auth): State<Arc<Auth>>, request: Request, next: Next) -> Response {
     // Only a same-host reverse proxy may reach the loopback listener. Do not
     // accept forwarded identity, browser origins, cookies, or query tokens.
-    if request.headers().get(header::HOST).and_then(|v| v.to_str().ok())
+    if request
+        .headers()
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
         != Some(auth.host.as_str())
         || request.headers().contains_key(header::ORIGIN)
         || request.uri().query().is_some()
@@ -314,6 +324,14 @@ async fn metadata(State(auth): State<Arc<Auth>>) -> Json<Value> {
     }))
 }
 
+async fn no_store(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
 fn router(gateway: Gateway, auth: Arc<Auth>) -> Router {
     let config = StreamableHttpServerConfig::default()
         .with_legacy_session_mode(false)
@@ -334,6 +352,7 @@ fn router(gateway: Gateway, auth: Arc<Auth>) -> Router {
         .route("/.well-known/oauth-protected-resource", get(metadata))
         .with_state(auth)
         .merge(protected)
+        .layer(middleware::from_fn(no_store))
 }
 
 pub async fn serve(gateway: Gateway) -> Result<(), Box<dyn std::error::Error>> {
@@ -423,9 +442,15 @@ mod tests {
     fn rejects_ambiguous_or_non_bearer_headers() {
         let mut headers = HeaderMap::new();
         assert!(bearer(&headers).is_none());
-        headers.insert(header::AUTHORIZATION, HeaderValue::from_static("Bearer abc"));
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer abc"),
+        );
         assert_eq!(bearer(&headers), Some("abc"));
-        headers.append(header::AUTHORIZATION, HeaderValue::from_static("Bearer def"));
+        headers.append(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer def"),
+        );
         assert!(bearer(&headers).is_none());
         headers.insert(header::AUTHORIZATION, HeaderValue::from_static("Basic abc"));
         assert!(bearer(&headers).is_none());
@@ -449,7 +474,10 @@ mod tests {
         // Mock authorization server is constructed only by this test.
         let mock = Router::new().route(
             "/introspect",
-            axum::routing::post(|| async {
+            axum::routing::post(|body: String| async move {
+                if !body.split('&').any(|field| field == "token=fixture") {
+                    return Json(json!({"active":false}));
+                }
                 let mut raw = claims();
                 raw["exp"] = json!(
                     SystemTime::now()
@@ -466,9 +494,37 @@ mod tests {
         let idp_task = tokio::spawn(async move { axum::serve(idp, mock).await.unwrap() });
         let mut auth = auth();
         auth.endpoint = Url::parse(&format!("http://{idp_addr}/introspect")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("test.sock");
+        let ipc = tokio::net::UnixListener::bind(&socket).unwrap();
+        let (peer, _) = tokio::net::UnixStream::pair().unwrap();
+        let uid = peer.peer_cred().unwrap().uid();
+        let ipc_task = tokio::spawn(async move {
+            let (mut stream, _) = ipc.accept().await.unwrap();
+            let request =
+                zalo_ipc::read_frame::<zalo_ipc::Request>(&mut stream, zalo_ipc::MAX_REQUEST)
+                    .await
+                    .unwrap();
+            assert_eq!(
+                request,
+                zalo_ipc::Request::Read {
+                    account_id: "7".into(),
+                    conversation_id: "8".into(),
+                    offset: 0,
+                    limit: 1,
+                }
+            );
+            let reply = zalo_ipc::Reply::ok(json!({
+                "source":"synthetic_fixture",
+                "messages":[{"id":"m1","text":"fixture only"}]
+            }));
+            zalo_ipc::write_frame(&mut stream, &reply, zalo_ipc::MAX_RESPONSE)
+                .await
+                .unwrap();
+        });
         let gateway = Gateway {
-            socket: "/nonexistent-fixture.sock".into(),
-            daemon_uid: 1,
+            socket,
+            daemon_uid: uid,
             account: "7".into(),
             allowed: vec!["8".into()],
             policy: zalo_policy::Policy::new(vec!["8".into()]),
@@ -521,6 +577,57 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let body = response.bytes().await.unwrap();
         assert!(String::from_utf8_lossy(&body).contains("protocolVersion"));
+        let metadata = client
+            .get(format!(
+                "http://{address}/.well-known/oauth-protected-resource/mcp"
+            ))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(metadata.status(), StatusCode::OK);
+        let metadata: Value = serde_json::from_slice(&metadata.bytes().await.unwrap()).unwrap();
+        assert_eq!(metadata["resource"], "https://mcp.example.invalid/mcp");
+        let send = |method: &str, params: Value, token: &str| {
+            client
+                .post(&url)
+                .header(header::HOST, "mcp.example.invalid")
+                .bearer_auth(token)
+                .header(header::ACCEPT, "application/json, text/event-stream")
+                .header(header::CONTENT_TYPE, "application/json")
+                .header("MCP-Protocol-Version", "2025-11-25")
+                .body(json!({"jsonrpc":"2.0","id":2,"method":method,"params":params}).to_string())
+                .send()
+        };
+        let revoked = send("tools/list", json!({}), "revoked").await.unwrap();
+        assert_eq!(revoked.status(), StatusCode::UNAUTHORIZED);
+        let tools = send("tools/list", json!({}), "fixture").await.unwrap();
+        assert_eq!(tools.status(), StatusCode::OK);
+        let tools = tools.bytes().await.unwrap();
+        assert!(String::from_utf8_lossy(&tools).contains("zalo_read_messages"));
+        let denied = send(
+            "tools/call",
+            json!({"name":"zalo_read_messages","arguments":{"conversation_id":"9","limit":1}}),
+            "fixture",
+        )
+        .await
+        .unwrap();
+        assert_eq!(denied.status(), StatusCode::OK);
+        let denied = denied.bytes().await.unwrap();
+        assert!(String::from_utf8_lossy(&denied).contains("access_denied"));
+        let allowed = send(
+            "tools/call",
+            json!({"name":"zalo_read_messages","arguments":{"conversation_id":"8","limit":1}}),
+            "fixture",
+        )
+        .await
+        .unwrap();
+        assert_eq!(allowed.status(), StatusCode::OK);
+        let allowed = allowed.bytes().await.unwrap();
+        assert!(String::from_utf8_lossy(&allowed).contains("fixture only"));
+        tokio::time::timeout(Duration::from_secs(5), ipc_task)
+            .await
+            .unwrap()
+            .unwrap();
         task.abort();
         idp_task.abort();
     }

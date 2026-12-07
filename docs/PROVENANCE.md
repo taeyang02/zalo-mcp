@@ -23,3 +23,5 @@ For each future dependency or specification, record exact version/revision, orig
 - Batch 03: original first-party daemon/cache integration, metadata audit, file-based key loading and operator CLI; no new external crates declared. Dependencies, native notices, exact lockfile and independent source review remain pending.
 
 - Batch 04: original gateway authorization and tests using official rmcp 3.12.1 SDK and public MCP authorization specification, https://modelcontextprotocol.io/specification/ ; SDK transport docs https://docs.rs/crate/rmcp/3.12.1 ; Authentik OAuth documentation https://docs.goauthentik.io/add-secure-apps/providers/oauth2/ ; RFC 7662, RFC 9728. Added axum 0.8 candidate dependency and enabled reqwest form and rmcp HTTP transport. Exact resolved dependencies and notices pending review. No external Zalo source reused.
+
+- Pilot batch 04b: first-party HTTP/IPC fixture tests, metadata preflight and deployment templates based on official OpenAI plugin auth, Authentik OAuth and Traefik file provider docs referenced in PILOT.md. Existing tempfile candidate used for test only; no new production dependencies.

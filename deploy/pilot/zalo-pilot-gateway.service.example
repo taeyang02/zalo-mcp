@@ -1,0 +1,32 @@
+[Unit]
+Description=Zalo MCP synthetic pilot OAuth gateway
+Requires=zalo-pilot-daemon.service
+After=zalo-pilot-daemon.service network-online.target
+
+[Service]
+Type=simple
+User=zalo-pilot-gateway
+Group=zalo-pilot-gateway
+SupplementaryGroups=zalo-pilot-ipc
+EnvironmentFile=/etc/zalo-pilot/gateway.env
+ExecStart=/opt/zalo-pilot/bin/zalo-mcp --http
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+InaccessiblePaths=/var/lib/zalo-pilot
+LimitCORE=0
+MemoryMax=256M
+TasksMax=32
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
