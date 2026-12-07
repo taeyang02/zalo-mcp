@@ -122,13 +122,18 @@ impl Snapshot {
                     || message.timestamp_ms < 0
                     || message.text.is_empty()
                     || message.text.len() > 4096
-                    || message.text.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                    || message
+                        .text
+                        .chars()
+                        .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
                 {
                     return Err("invalid snapshot message");
                 }
             }
             conversation.messages.sort_by(|a, b| {
-                b.timestamp_ms.cmp(&a.timestamp_ms).then_with(|| a.id.cmp(&b.id))
+                b.timestamp_ms
+                    .cmp(&a.timestamp_ms)
+                    .then_with(|| a.id.cmp(&b.id))
             });
         }
         Ok(snapshot)
@@ -192,13 +197,20 @@ mod tests {
         assert_eq!(snapshot.list()[0]["kind"], "group");
         assert_eq!(snapshot.read("8", 0, 1).unwrap()["messages"][0]["id"], "b");
         assert_eq!(snapshot.read("8", 1, 1).unwrap()["messages"][0]["id"], "a");
-        assert_eq!(snapshot.search("8", "HỌP", 1).unwrap()["messages"][0]["id"], "b");
+        assert_eq!(
+            snapshot.search("8", "HỌP", 1).unwrap()["messages"][0]["id"],
+            "b"
+        );
         assert!(snapshot.read("9", 0, 1).is_none());
     }
 
     #[test]
     fn rejects_wrong_account_unknown_field_and_unapproved_conversation() {
-        for (key, value) in [("account_id", json!("9")), ("version", json!(2)), ("token", json!("x"))] {
+        for (key, value) in [
+            ("account_id", json!("9")),
+            ("version", json!(2)),
+            ("token", json!("x")),
+        ] {
             let mut input = fixture();
             input[key] = value;
             assert!(parse(input).is_err());
