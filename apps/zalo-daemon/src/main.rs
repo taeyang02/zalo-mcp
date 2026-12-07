@@ -50,12 +50,13 @@ impl Core {
         outcome: AuditOutcome,
         code: ErrorCode,
     ) -> Reply {
-        if let Some(cache) = &self.cache {
-            if let Err(error) = cache.audit(operation, outcome).await {
-                return Reply::error(error);
-            }
+        let Some(cache) = &self.cache else {
+            return Reply::error(code);
+        };
+        match cache.audit(operation, outcome).await {
+            Ok(()) => Reply::error(code),
+            Err(error) => Reply::error(error),
         }
-        Reply::error(code)
     }
 
     async fn handle(&self, request: Request) -> Reply {
@@ -91,12 +92,20 @@ impl Core {
                     || !self.policy.authorize(Action::Read, &conversation_id)
                 {
                     return self
-                        .rejected(AuditOperation::Read, AuditOutcome::Denied, ErrorCode::AccessDenied)
+                        .rejected(
+                            AuditOperation::Read,
+                            AuditOutcome::Denied,
+                            ErrorCode::AccessDenied,
+                        )
                         .await;
                 }
                 if !(1..=MAX_PAGE).contains(&limit) || offset > 100_000 {
                     return self
-                        .rejected(AuditOperation::Read, AuditOutcome::Invalid, ErrorCode::InvalidRequest)
+                        .rejected(
+                            AuditOperation::Read,
+                            AuditOutcome::Invalid,
+                            ErrorCode::InvalidRequest,
+                        )
                         .await;
                 }
                 match &self.provider {
@@ -136,7 +145,8 @@ impl Core {
                                         .filter_map(|row| {
                                             Some(Message {
                                                 id: row.id.clone(),
-                                                timestamp_ms: i64::try_from(row.timestamp_ms).ok()?,
+                                                timestamp_ms: i64::try_from(row.timestamp_ms)
+                                                    .ok()?,
                                                 text: row.text.clone()?,
                                             })
                                         })
@@ -169,12 +179,20 @@ impl Core {
                     || !self.policy.authorize(Action::Read, &conversation_id)
                 {
                     return self
-                        .rejected(AuditOperation::Search, AuditOutcome::Denied, ErrorCode::AccessDenied)
+                        .rejected(
+                            AuditOperation::Search,
+                            AuditOutcome::Denied,
+                            ErrorCode::AccessDenied,
+                        )
                         .await;
                 }
                 if Store::validate_search(&phrase, limit).is_err() {
                     return self
-                        .rejected(AuditOperation::Search, AuditOutcome::Invalid, ErrorCode::InvalidRequest)
+                        .rejected(
+                            AuditOperation::Search,
+                            AuditOutcome::Invalid,
+                            ErrorCode::InvalidRequest,
+                        )
                         .await;
                 }
                 let Some(cache) = &self.cache else {
@@ -270,9 +288,13 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         std::env::var_os("ZALO_CACHE_KEY_FILE"),
     ) {
         (None, None) => None,
-        (Some(dir), Some(key)) => {
-            Some(Cache::open(Path::new(&dir), Path::new(&key), &account, allowed.clone(), source)?)
-        }
+        (Some(dir), Some(key)) => Some(Cache::open(
+            Path::new(&dir),
+            Path::new(&key),
+            &account,
+            allowed.clone(),
+            source,
+        )?),
         _ => return Err("cache configuration incomplete".into()),
     };
     let core = Arc::new(Core {

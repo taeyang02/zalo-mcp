@@ -29,8 +29,7 @@ impl Cache {
     ) -> Result<Arc<Self>, Box<dyn std::error::Error>> {
         let key = load_key_file(key_file)?;
         let store = Store::open_scoped(dir, &key, account, allowed, 86_400_000, source)?;
-        store
-            .purge_expired(clock_ms().map_err(|_| "system clock unavailable")?)?;
+        store.purge_expired(clock_ms().map_err(|_| "system clock unavailable")?)?;
         let cache = Arc::new(Self {
             store: Arc::new(Mutex::new(store)),
             slot: Arc::new(Semaphore::new(1)),
@@ -45,7 +44,11 @@ impl Cache {
                 let Some(cache) = weak.upgrade() else {
                     break;
                 };
-                if cache.run(|store, now| store.purge_expired(now)).await.is_err() {
+                if cache
+                    .run(|store, now| store.purge_expired(now))
+                    .await
+                    .is_err()
+                {
                     // Bounded metadata only; no messages, paths, keys or upstream errors.
                     eprintln!("cache maintenance unavailable");
                 }

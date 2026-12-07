@@ -350,10 +350,9 @@ impl Store {
         let cutoff = self.cutoff(now_ms)?;
         self.conn
             .execute("DELETE FROM audit_events WHERE occurred_ms <= ?1", [cutoff])?;
-        Ok(self.conn.execute(
-            "DELETE FROM messages WHERE cached_ms <= ?1",
-            [cutoff],
-        )?)
+        Ok(self
+            .conn
+            .execute("DELETE FROM messages WHERE cached_ms <= ?1", [cutoff])?)
     }
 
     pub fn audit(
@@ -583,10 +582,18 @@ mod tests {
     #[test]
     fn scoped_cache_separates_modes_and_audit_contains_only_metadata() {
         let dir = private_dir();
-        let mut fixture =
-            Store::open_scoped(dir.path(), &key(1), "7", vec!["8".into()], 1000, Source::Fixture)
-                .unwrap();
-        fixture.put("8", &[message("m", "fixture only")], 2000).unwrap();
+        let mut fixture = Store::open_scoped(
+            dir.path(),
+            &key(1),
+            "7",
+            vec!["8".into()],
+            1000,
+            Source::Fixture,
+        )
+        .unwrap();
+        fixture
+            .put("8", &[message("m", "fixture only")], 2000)
+            .unwrap();
         fixture
             .audit(AuditOperation::Search, AuditOutcome::Denied, 2001)
             .unwrap();
