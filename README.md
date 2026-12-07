@@ -6,7 +6,7 @@ Current milestone: offline STDIO MCP with explicit synthetic demo mode, exact co
 
 ## Local verification
 
-Requires Rust >=1.88 and Python 3. From a clean development checkout:
+Requires Rust >=1.89 and Python 3. From a clean development checkout:
 
 ```sh
 cargo generate-lockfile
@@ -26,3 +26,7 @@ This is a new Rust implementation, not a fork or language port. The project must
 ## Staging batch
 
 See [local daemon and IPC](docs/IPC.md) for the new read-only gateway and fixture workflow. These changes are on a staging branch pending CI; no claim of live connectivity or production readiness.
+
+## Storage batch (staging)
+
+See [encrypted cache and vault](docs/STORAGE.md). Rust >=1.89 and system OpenSSL development libraries are required for this batch. Storage APIs are offline libraries pending daemon integration and verification. No live credentials are required for tests.

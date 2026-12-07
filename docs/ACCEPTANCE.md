@@ -30,3 +30,8 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 - Change `Status` to a strict empty struct variant, preserve the valid wire shape, extend negative cases and peer UID tests, apply the exact rustfmt diff, and strengthen the CLI authorization assertion. No tests disabled. Follow-up CI remains pending at authoring time; not production ready.
 
 - [Run 47778499855](https://github.com/taeyang02/zalo-mcp/actions/runs/47778499855) for 03927dc: all 16 Rust unit tests, build, MCP smoke, IPC + gateway smoke, CLI authorization assertion and Clippy passed. Only rustfmt failed on a single assertion layout. This follow-up applies the exact formatting diff; final CI remains pending. No live API or separate UID deployment verified.
+
+## Storage batch
+- Secure-foundation run [47778936374](https://github.com/taeyang02/zalo-mcp/actions/runs/47778936374) passed all 16 unit tests, build, both offline E2E suites, ACL assertion, Clippy and rustfmt for 89378fc.
+- New storage crate: SQLCipher v4 required, per-account and purpose binding, owner-only file checks, literal FTS5 search, per-conversation ACL, cache expiry, separate operator vault with token validation. Tests authored for wrong keys, plaintext markers, FTS, expiry, symlinks and vault clear.
+- Staging only. No local Rust toolchain; one batch CI pending. Storage and vault are not yet connected to daemon or exposed through MCP. No real credentials or messages stored. No key provisioning/rotation, cross-UID E2E, live account, retention scheduler, backup/restore or production acceptance. Lockfile and license review pending.

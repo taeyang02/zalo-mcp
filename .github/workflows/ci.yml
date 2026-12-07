@@ -2,7 +2,7 @@ name: Rust bootstrap checks
 on:
   workflow_dispatch:
   push:
-    branches: [batch/secure-foundation-01]
+    branches: [batch/encrypted-storage-02]
 
 permissions:
   contents: read
@@ -27,8 +27,13 @@ jobs:
             cargo generate-lockfile
             echo "::warning::Bootstrap only: Cargo.lock is not committed or reviewed"
           fi
+      - name: Verify SQLCipher build prerequisites
+        run: pkg-config --exists openssl
       - name: Unit tests
         run: cargo test --workspace --locked
+      - name: Dependency inventory
+        if: success() || failure()
+        run: python3 scripts/dependency_inventory.py
       - name: Build
         run: cargo build --workspace --locked
       - name: Offline MCP smoke
@@ -46,6 +51,16 @@ jobs:
       - name: Clippy
         if: success() || failure()
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Collect lockfile and license inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dependency-review-inputs
+          path: |
+            Cargo.lock
+            artifacts/dependency-inventory.json
+          retention-days: 7
+          if-no-files-found: error
       - name: Format
         if: success() || failure()
         run: cargo fmt --all -- --check

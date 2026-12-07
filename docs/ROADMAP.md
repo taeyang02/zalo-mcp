@@ -32,3 +32,11 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [ ] Remaining: persistent encrypted storage and key lifecycle, OAuth/remote MCP, approval/write operations, admin UI, license audit, live authorization and E2E. Do not mark complete based on source alone.
 
 - Batch 03927dc: 16 unit tests and both offline smoke tests passed; final format gate still pending (run 47778499855). No production acceptance.
+
+## Batch encrypted-storage-02
+- [x] Secure-foundation offline batch fully passed CI (89378fc).
+- [x] Author encrypted cache, FTS5, expiry and separate credential vault with offline security tests.
+- [x] Author resolved dependency inventory and CI artifact collection.
+- [ ] Verify new batch CI, review Cargo.lock and native notices, commit approved lockfile.
+- [ ] Integrate storage via bounded worker in daemon; opt-in caching, authenticated search, operator-only key provisioning/rotation and retention scheduling.
+- [ ] OAuth/Authentik, remote MCP, independent approval, admin and deployment remain unimplemented.
