@@ -9,6 +9,8 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --workspace --locked
 python3 scripts/smoke.py
 python3 scripts/ipc_smoke.py
+python3 scripts/test_local_fixture.py
+python3 scripts/personal_smoke.py
 python3 scripts/vault_smoke.py
 python3 scripts/oauth_preflight.py --self-test
 output_file="$(mktemp)"

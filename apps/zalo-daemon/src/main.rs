@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 
 mod cache;
+mod personal;
 
 use cache::Cache;
+use personal::Snapshot;
 use serde_json::json;
 use std::{
     fs,
@@ -25,6 +27,7 @@ use zalo_storage::{AuditOperation, AuditOutcome, Message, Source, Store, Vault, 
 
 enum Provider {
     Fixture,
+    Personal(Snapshot),
     Oa(OaClient),
 }
 
@@ -40,6 +43,7 @@ impl Core {
     fn mode(&self) -> &'static str {
         match &self.provider {
             Provider::Fixture => "synthetic_fixture",
+            Provider::Personal(_) => "personal_snapshot",
             Provider::Oa(_) => "official_oa",
         }
     }
@@ -72,6 +76,13 @@ impl Core {
             Request::List { account_id } => {
                 if account_id != self.account {
                     return Reply::error(ErrorCode::AccessDenied);
+                }
+                if let Provider::Personal(snapshot) = &self.provider {
+                    return Reply::ok(json!({
+                        "source":"personal_snapshot",
+                        "mode":self.mode(),
+                        "conversations":snapshot.list()
+                    }));
                 }
                 // A configured ACL is not an enumeration of upstream conversations.
                 let conversations: Vec<_> =
@@ -136,6 +147,9 @@ impl Core {
                         }
                         Reply::ok(json!({"source":"synthetic_fixture","messages":messages}))
                     }
+                    Provider::Personal(snapshot) => snapshot
+                        .read(&conversation_id, offset, limit)
+                        .map_or_else(|| Reply::error(ErrorCode::AccessDenied), Reply::ok),
                     Provider::Oa(client) => {
                         match client.history(&conversation_id, offset, limit).await {
                             Ok(messages) => {
@@ -195,6 +209,11 @@ impl Core {
                         )
                         .await;
                 }
+                if let Provider::Personal(snapshot) = &self.provider {
+                    return snapshot
+                        .search(&conversation_id, &phrase, limit)
+                        .map_or_else(|| Reply::error(ErrorCode::AccessDenied), Reply::ok);
+                }
                 let Some(cache) = &self.cache else {
                     return Reply::error(ErrorCode::StorageUnavailable);
                 };
@@ -249,11 +268,11 @@ fn bind(path: &Path) -> Result<UnixListener, Box<dyn std::error::Error>> {
 async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args == ["--help"] {
-        eprintln!("Usage: zalo-daemon --fixture | --oa");
+        eprintln!("Usage: zalo-daemon --personal-snapshot | --fixture | --oa");
         eprintln!("Set ZALO_SOCKET, ZALO_CLIENT_UID, ZALO_ACCOUNT_ID and ZALO_ALLOWED_IDS.");
         return Ok(());
     }
-    if args != ["--fixture"] && args != ["--oa"] {
+    if args != ["--fixture"] && args != ["--oa"] && args != ["--personal-snapshot"] {
         return Err("choose explicit provider mode; use --help".into());
     }
     let socket = PathBuf::from(env_required("ZALO_SOCKET")?);
@@ -264,8 +283,17 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         return Err("invalid account configuration".into());
     }
     let fixture = args == ["--fixture"];
+    let personal = args == ["--personal-snapshot"];
     let provider = if fixture {
         Provider::Fixture
+    } else if personal {
+        if std::env::var_os("ZALO_CACHE_DIR").is_some()
+            || std::env::var_os("ZALO_CACHE_KEY_FILE").is_some()
+        {
+            return Err("personal snapshot is memory-only; cache must be disabled".into());
+        }
+        let path = PathBuf::from(env_required("ZALO_PERSONAL_SNAPSHOT_FILE")?);
+        Provider::Personal(Snapshot::load(&path, &account, &allowed)?)
     } else {
         let token = match (
             std::env::var_os("ZALO_OA_TOKEN_FILE"),

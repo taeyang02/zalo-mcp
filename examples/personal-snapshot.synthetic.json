@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "account_id": "7",
+  "conversations": [
+    {
+      "id": "8",
+      "title": "Nhóm dự án (synthetic)",
+      "kind": "group",
+      "messages": [
+        {
+          "id": "m1",
+          "sender": "Ví dụ A",
+          "timestamp_ms": 0,
+          "text": "Họp nhóm lúc 9 giờ (dữ liệu giả lập)."
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Bạn bè (synthetic)",
+      "kind": "direct",
+      "messages": [
+        {
+          "id": "m2",
+          "sender": "Ví dụ B",
+          "timestamp_ms": 0,
+          "text": "Chào bạn (dữ liệu giả lập)."
+        }
+      ]
+    }
+  ]
+}

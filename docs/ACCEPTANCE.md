@@ -60,3 +60,6 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 
 ## Local debug checkpoint
 - Added developer-only STDIO fixture launcher, two Python subprocess-stub tests and local runbook. Sandbox tests 2/2 PASS; not a real Rust runtime or GPT connection. Rust toolchain and network unavailable in sandbox. No new Rust changes or hosted CI, no server deployment. Exact previous Linux CI remains green at 7304bcb; local macOS runtime and Codex actual tool calls remain pending.
+
+## Personal-first checkpoint
+- Owner changed primary goal to personal conversations. Authored local user-provided JSON snapshot provider, account/ACL checks, strict bounds, local launcher and MCP smoke tests; no live login, QR or automatic sync. No private protocol or new external dependency. Source and tests pending actual local Rust execution; no new CI. Last green Rust CI remains 7304bcb (28 tests). Personal live path BLOCKED pending authorized access and independent review.

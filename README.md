@@ -1,3 +1,7 @@
+# Personal-first direction
+
+Primary target is Zalo personal conversations; OA is optional. See [Personal provider and live access boundary](docs/PERSONAL.md). Current personal mode is an offline user-supplied snapshot, NOT a live personal inbox integration.
+
 # zalo-mcp-rs
 
 Security-first Rust MCP integration project. **PARTIAL — NOT READY FOR PRODUCTION.**

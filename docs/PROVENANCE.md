@@ -27,3 +27,5 @@ For each future dependency or specification, record exact version/revision, orig
 - Pilot batch 04b: first-party HTTP/IPC fixture tests, metadata preflight and deployment templates based on official OpenAI plugin auth, Authentik OAuth and Traefik file provider docs referenced in PILOT.md. Existing tempfile candidate used for test only; no new production dependencies.
 
 - Pilot release review: downloaded CI artifact 16045707324 and checked GitHub digest, exact lock hash and 230 external package name/version pairs. Original conservative evidence checker; no new dependency. Unicode/CDLA/SQLCipher primary references recorded in DEPENDENCY_REVIEW.md, pending exact-source review.
+
+- Personal-first batch: original local snapshot schema, parsing, read/search, gateway projection, launcher and synthetic fixtures. Official Zalo Social/Open APIs, terms and backup docs referenced in PERSONAL.md. No upstream Zalo client source, private protocol, native backup decoding or account secrets. Existing serde dependency declared directly in daemon; no new external crate. Lock/source review pending.

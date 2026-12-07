@@ -38,6 +38,10 @@ jobs:
         run: python3 scripts/smoke.py
       - name: Offline IPC and gateway smoke
         run: python3 scripts/ipc_smoke.py
+      - name: Local launcher and personal snapshot smoke
+        run: |
+          python3 scripts/test_local_fixture.py
+          python3 scripts/personal_smoke.py
       - name: OAuth preflight metadata fixture
         run: python3 scripts/oauth_preflight.py --self-test
       - name: Offline operator vault smoke

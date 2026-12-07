@@ -1,3 +1,14 @@
+# Personal-first priority (owner direction 2026-12-07)
+
+1. Local Personal snapshot adapter and STDIO MCP read/search, with synthetic tests. Authored, verification pending.
+2. Local Rust build, actual MCP client debug, owner-controlled test data; complete source/lock/license/security review.
+3. Investigate and obtain an authorized live personal inbox access path. No public authorized path identified yet. Live QR/session and sync are BLOCKED until platform authorization and independent protocol requirements are available.
+4. If authorized, build independent live Personal provider, identity/session lifecycle, scoped sync, revocation and negative E2E tests. Never claim snapshot parity with live.
+5. Remote pilot, consent, OAuth, least privilege and audited deployment. Writes disabled until separate approval design and verification.
+6. OA remains optional; no further OA-specific feature expansion unless requested.
+
+## Prior engineering backlog retained
+
 # Engineering backlog (ordered by release gate)
 
 ## In progress — P0/P1
