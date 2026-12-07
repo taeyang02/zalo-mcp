@@ -56,3 +56,9 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 ## Batch mcp-pilot-04b
 - [x] Author format corrections, expanded remote fixture test, no-store headers and OAuth preflight/deployment examples.
 - [ ] Combined CI, target configuration verification, isolated authorized fixture deployment, live Authentik/GPT interoperability, independent review and dependency license gates.
+
+## Pilot release gate
+- [x] Batch 04b exact commit 7304bcb passed offline CI.
+- [x] Download and verify exact dependency artifact; identify manual license review candidates.
+- [ ] Inspect exact packaged license files, native linkage and notices; approve exceptions, run advisories, generate SBOM and commit reviewed lockfile.
+- [ ] Isolated host deployment, live OAuth/ChatGPT fixture acceptance, authorized OA E2E remain blocked.

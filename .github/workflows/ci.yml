@@ -1,8 +1,6 @@
 name: Rust bootstrap checks
 on:
   workflow_dispatch:
-  push:
-    branches: [batch/mcp-pilot-04b]
 
 permissions:
   contents: read

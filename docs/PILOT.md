@@ -24,3 +24,6 @@ References:
 - https://modelcontextprotocol.io/specification/
 
 This is a runbook and unexecuted deployment templates, not a deployed or certified service. Live OAuth, actual GPT client and real Zalo OA remain separate acceptance gates.
+
+## Dependency evidence checkpoint
+Batch 04b passed offline CI. See DEPENDENCY_REVIEW.md for exact reviewed-input hashes and unresolved release blockers. Do not mistake a green build for permission to deploy. Do not re-resolve or use a different lockfile as the tested dependency set.
