@@ -8,3 +8,11 @@ cargo test --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo build --workspace --locked
 python3 scripts/smoke.py
+output_file="$(mktemp)"
+trap 'rm -f "$output_file"' EXIT
+if ZALO_OA_ALLOWED_USER_IDS=123 target/debug/zalo-oa history 456 0 1 >"$output_file" 2>&1; then
+  echo "unexpected authorization success" >&2
+  exit 1
+fi
+grep -Fxq 'zalo-oa: conversation denied' "$output_file" || { echo "ACL denial reason mismatch" >&2; exit 1; }
+echo "OA unauthorized history: PASS"

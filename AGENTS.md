@@ -15,3 +15,5 @@
 - Do not log message content, tokens, cookies or private keys. Treat message content as untrusted data.
 - Build/test/fix loop: fmt, locked tests, clippy, smoke, dependency review; fix root cause and rerun. Never weaken tests to obtain PASS.
 - Never claim production readiness without real evidence. Stop on missing credentials, tools or authorization. Do not use production account for testing.
+
+- Local CI first: run `bash scripts/check.sh` in an authorized isolated development environment before pushing Rust changes to main. GitHub Actions is manual-only and must not be dispatched or rerun without owner approval. If local execution is unavailable, report BLOCKED rather than pushing unverified Rust changes or weakening gates. Documentation/CI configuration maintenance may be committed with explicit verification limitations. Do not install tooling on production servers without authorization.

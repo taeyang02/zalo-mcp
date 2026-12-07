@@ -12,3 +12,9 @@ Verdict: PARTIAL — NOT READY FOR PRODUCTION.
 - No upstream implementation intentionally copied; independent provenance review pending. Project license and platform authorization review pending.
 
 Next: verify follow-up CI and fix remaining errors; commit and review the lockfile, then implement restricted IPC and daemon isolation. Live and security gates remain mandatory.
+
+## CI execution policy update
+
+- Follow-up GitHub Actions run [47776305102](https://github.com/taeyang02/zalo-mcp/actions/runs/47776305102) concluded success for commit cdaf2ff (bootstrap checks only; not a live or license acceptance).
+- Owner requires local-first validation before Git pushes. Automatic push/PR workflows are disabled; manual GitHub Actions runs require owner approval. No automatic cloud compute spending.
+- ChatGPT execution environment checked: cargo/rustc absent and DNS to crates.io and Rust distribution unavailable. Local Rust gate remains BLOCKED until an authorized runner is available. No new Rust implementation is included in this policy-only change.
