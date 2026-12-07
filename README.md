@@ -18,3 +18,7 @@ Review and commit the generated lockfile before release. Default mode denies all
 
 See [architecture](docs/ARCHITECTURE.md), [acceptance status](docs/ACCEPTANCE.md), [engineering rules](AGENTS.md).
 Do not connect a real Zalo account yet. No verified build or live test is claimed.
+
+## Independent development
+
+This is a new Rust implementation, not a fork or language port. The project must not incorporate restricted upstream code. See [policy](docs/INDEPENDENT_DEVELOPMENT.md) and [provenance](docs/PROVENANCE.md). Third-party dependency obligations remain applicable. No claim of affiliation with Zalo or freedom from all legal claims is made.

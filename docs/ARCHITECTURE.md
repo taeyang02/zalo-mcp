@@ -12,3 +12,7 @@ Technology choices: Rust 2024, Tokio, rmcp, Axum, Tower, Serde, reqwest/rustls, 
 
 ## Threat model
 Malicious messages can inject instructions into AI. Restrict tools and conversation access at both trust boundaries. An authorized read still discloses data to the client; require explicit user consent and retention rules. Compromised daemon can access live session; encryption at rest does not protect it. Supply chain compromise: pin and audit dependencies, build from reviewed source, record SBOM. No account ban guarantee for unofficial API.
+
+## Independent implementation constraint
+
+The architecture is a proposal based on generic software-engineering patterns and owner requirements, not an upstream port. No restricted implementation material may enter code or prompts. The Personal adapter is an unimplemented boundary, not a commitment to reverse-engineer or reproduce a private protocol. Official authorized interfaces are preferred. See [independent development policy](INDEPENDENT_DEVELOPMENT.md).
