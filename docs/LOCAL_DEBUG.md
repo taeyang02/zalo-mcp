@@ -2,6 +2,10 @@
 
 No deployment, public endpoint, OAuth credentials or live Zalo account is required. The Python development launcher starts the Rust fixture daemon and STDIO gateway, creates temporary 0700 state and a random 0600 cache key, passes an explicit minimal child environment, leaves MCP stdout uncontaminated and cleans up processes/state on normal exit or handled termination. Both run as the same local UID; this is not a production security boundary. SIGKILL, OS crash, or external filesystem changes can prevent cleanup. No live data.
 
+## Docker alternative (recommended on macOS)
+
+See [DOCKER_DEBUG.md](DOCKER_DEBUG.md) for native ARM64 Docker build, full local CI and synthetic personal STDIO. No host Rust installation needed.
+
 ## macOS / Linux developer build
 
 Install Rust >=1.89, Python 3.11+, OpenSSL development libraries and pkg-config. On macOS with Homebrew: `brew install rust python openssl@3 pkg-config`. Check the installed versions and set `PKG_CONFIG_PATH="$(brew --prefix openssl@3)/lib/pkgconfig"` if needed. Do not modify production hosts.

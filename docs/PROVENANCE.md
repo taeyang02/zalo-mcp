@@ -29,3 +29,5 @@ For each future dependency or specification, record exact version/revision, orig
 - Pilot release review: downloaded CI artifact 16045707324 and checked GitHub digest, exact lock hash and 230 external package name/version pairs. Original conservative evidence checker; no new dependency. Unicode/CDLA/SQLCipher primary references recorded in DEPENDENCY_REVIEW.md, pending exact-source review.
 
 - Personal-first batch: original local snapshot schema, parsing, read/search, gateway projection, launcher and synthetic fixtures. Official Zalo Social/Open APIs, terms and backup docs referenced in PERSONAL.md. No upstream Zalo client source, private protocol, native backup decoding or account secrets. Existing serde dependency declared directly in daemon; no new external crate. Lock/source review pending.
+
+- Local Docker development: original Dockerfile/Compose and synthetic launcher. Official Rust Debian image and Docker CLI docs referenced in DOCKER_DEBUG.md; base image and OS package license/SBOM/vulnerability review remain pending for any release. No new Rust dependency.

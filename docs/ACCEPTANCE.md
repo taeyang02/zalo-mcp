@@ -63,3 +63,6 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 
 ## Personal-first checkpoint
 - Owner changed primary goal to personal conversations. Authored local user-provided JSON snapshot provider, account/ACL checks, strict bounds, local launcher and MCP smoke tests; no live login, QR or automatic sync. No private protocol or new external dependency. Source and tests pending actual local Rust execution; no new CI. Last green Rust CI remains 7304bcb (28 tests). Personal live path BLOCKED pending authorized access and independent review.
+
+## Docker local development
+- Added non-root native multi-architecture development image, restricted build context, isolated Compose CI and synthetic personal STDIO launcher. No Rust source changes, no secrets, live accounts, host mounts, published ports or hosted CI. Docker daemon unavailable here; actual image build, configuration validation, CI and MCP session pending on developer machine.

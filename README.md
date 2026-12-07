@@ -8,6 +8,10 @@ Security-first Rust MCP integration project. **PARTIAL — NOT READY FOR PRODUCT
 
 Current milestone: offline STDIO MCP with explicit synthetic demo mode, exact conversation ACL, bounded reads, no write tools, no credentials, no live Zalo network integration.
 
+## Docker local development (recommended on macOS)
+
+No host Rust toolchain required. From the repository root run `docker compose build ci` then `docker compose run --rm --no-deps ci`. See [Docker debug and Codex STDIO](docs/DOCKER_DEBUG.md). Synthetic personal snapshot only; no live login. Docker path not yet executed.
+
 ## Local verification
 
 Requires Rust >=1.89 and Python 3. From a clean development checkout:

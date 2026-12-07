@@ -1,0 +1,25 @@
+name: zalo-mcp-local
+x-isolated: &isolated
+  image: zalo-mcp-local:dev
+  init: true
+  network_mode: none
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+services:
+  ci:
+    <<: *isolated
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["bash", "scripts/check.sh"]
+  mcp:
+    <<: *isolated
+    pull_policy: never
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=64m
+    stdin_open: true
+    tty: false
+    command: ["python3", "scripts/docker_personal.py"]

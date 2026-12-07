@@ -1,0 +1,26 @@
+# Allow only source needed for local synthetic testing. No home dirs, secrets,
+# logs, credentials, real snapshots, .git, target or deployment state.
+**
+!Cargo.toml
+!Cargo.lock
+!apps/
+!apps/**/
+!apps/**/Cargo.toml
+!apps/**/*.rs
+!crates/
+!crates/**/
+!crates/**/Cargo.toml
+!crates/**/*.rs
+!scripts/
+!scripts/check.sh
+!scripts/dependency_inventory.py
+!scripts/ipc_smoke.py
+!scripts/local_fixture.py
+!scripts/docker_personal.py
+!scripts/oauth_preflight.py
+!scripts/personal_smoke.py
+!scripts/smoke.py
+!scripts/test_local_fixture.py
+!scripts/vault_smoke.py
+!examples/
+!examples/personal-snapshot.synthetic.json
