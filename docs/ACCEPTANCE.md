@@ -28,3 +28,5 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 
 - [Batch run 47777920940](https://github.com/taeyang02/zalo-mcp/actions/runs/47777920940) failed on a real security regression: internally tagged Serde unit variant `Status` accepted an unknown field despite `deny_unknown_fields`. Daemon tests (2/2) and Clippy passed; IPC tests (3/4) and rustfmt failed. Build/smoke were skipped.
 - Change `Status` to a strict empty struct variant, preserve the valid wire shape, extend negative cases and peer UID tests, apply the exact rustfmt diff, and strengthen the CLI authorization assertion. No tests disabled. Follow-up CI remains pending at authoring time; not production ready.
+
+- [Run 47778499855](https://github.com/taeyang02/zalo-mcp/actions/runs/47778499855) for 03927dc: all 16 Rust unit tests, build, MCP smoke, IPC + gateway smoke, CLI authorization assertion and Clippy passed. Only rustfmt failed on a single assertion layout. This follow-up applies the exact formatting diff; final CI remains pending. No live API or separate UID deployment verified.

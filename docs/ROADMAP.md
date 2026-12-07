@@ -30,3 +30,5 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [x] Author framed transport negative tests and process-level smoke tests.
 - [ ] Batch CI, exact revision validation, independent review and separate OS identity E2E.
 - [ ] Remaining: persistent encrypted storage and key lifecycle, OAuth/remote MCP, approval/write operations, admin UI, license audit, live authorization and E2E. Do not mark complete based on source alone.
+
+- Batch 03927dc: 16 unit tests and both offline smoke tests passed; final format gate still pending (run 47778499855). No production acceptance.

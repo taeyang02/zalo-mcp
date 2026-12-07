@@ -155,7 +155,10 @@ mod tests {
             r#"{"op":"read","account_id":"7","conversation_id":"8","offset":0,"limit":1,"extra":true}"#,
             r#"{"op":"read","account_id":"7","conversation_id":"8","offset":0}"#,
         ] {
-            assert!(serde_json::from_str::<Request>(invalid).is_err(), "{invalid}");
+            assert!(
+                serde_json::from_str::<Request>(invalid).is_err(),
+                "{invalid}"
+            );
         }
         assert_eq!(
             serde_json::from_str::<Request>(r#"{"op":"status"}"#).unwrap(),
