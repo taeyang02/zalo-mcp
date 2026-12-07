@@ -1,0 +1,10 @@
+/target/
+/artifacts/
+.env
+.env.*
+!.env.example
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.enc
