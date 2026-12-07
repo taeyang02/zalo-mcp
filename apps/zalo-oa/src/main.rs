@@ -1,42 +1,7 @@
 #![forbid(unsafe_code)]
 
-use std::{fs::File, io::Read, path::PathBuf};
-use zalo_provider_oa::{MAX_PAGE, OaClient, parse_id};
-use zeroize::Zeroizing;
-
-const MAX_TOKEN: u64 = 8192;
-
-fn token_from_file(path: PathBuf) -> Result<Zeroizing<String>, &'static str> {
-    let file = File::open(path).map_err(|_| "cannot open token file")?;
-    let metadata = file.metadata().map_err(|_| "cannot inspect token file")?;
-    if !metadata.is_file() || metadata.len() > MAX_TOKEN {
-        return Err("invalid token file");
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o077 != 0 {
-            return Err("token file must not be accessible to group or others");
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        return Err("this token file loader currently requires Unix permissions");
-    }
-    #[cfg(unix)]
-    {
-        let mut raw = Zeroizing::new(String::new());
-        file.take(MAX_TOKEN + 1)
-            .read_to_string(&mut raw)
-            .map_err(|_| "cannot read token file")?;
-        if raw.len() as u64 > MAX_TOKEN {
-            return Err("token file too large");
-        }
-        Ok(Zeroizing::new(
-            raw.trim_end_matches(['\r', '\n']).to_owned(),
-        ))
-    }
-}
+use std::path::PathBuf;
+use zalo_provider_oa::{MAX_PAGE, OaClient, load_token_file, parse_id};
 
 fn env_required(name: &str) -> Result<String, String> {
     std::env::var(name).map_err(|_| format!("missing configuration: {name}"))
@@ -76,7 +41,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     let expected = env_required("ZALO_OA_ID")?;
-    let token = token_from_file(PathBuf::from(env_required("ZALO_OA_TOKEN_FILE")?))?;
+    let token = load_token_file(PathBuf::from(env_required("ZALO_OA_TOKEN_FILE")?))?;
     let client = OaClient::new(token, &expected)?;
     let output = match history {
         Some((user, offset, count)) => {

@@ -6,6 +6,7 @@ rust-version.workspace = true
 
 [dependencies]
 zalo-policy.workspace = true
+zalo-ipc.workspace = true
 rmcp.workspace = true
 tokio.workspace = true
 serde.workspace = true

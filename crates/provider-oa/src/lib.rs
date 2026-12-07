@@ -3,6 +3,9 @@
 //! Read-only adapter for publicly documented, authorized OA OpenAPI.
 //! No private Personal protocol, cookies, refresh tokens or arbitrary URL tools.
 
+mod token;
+pub use token::load_token_file;
+
 use reqwest::{Client, header::HeaderValue, redirect::Policy};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

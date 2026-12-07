@@ -22,3 +22,7 @@ Do not connect a real Zalo account yet. No verified build or live test is claime
 ## Independent development
 
 This is a new Rust implementation, not a fork or language port. The project must not incorporate restricted upstream code. See [policy](docs/INDEPENDENT_DEVELOPMENT.md) and [provenance](docs/PROVENANCE.md). Third-party dependency obligations remain applicable. No claim of affiliation with Zalo or freedom from all legal claims is made.
+
+## Staging batch
+
+See [local daemon and IPC](docs/IPC.md) for the new read-only gateway and fixture workflow. These changes are on a staging branch pending CI; no claim of live connectivity or production readiness.

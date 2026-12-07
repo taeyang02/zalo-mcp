@@ -18,3 +18,8 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 - Follow-up GitHub Actions run [47776305102](https://github.com/taeyang02/zalo-mcp/actions/runs/47776305102) concluded success for commit cdaf2ff (bootstrap checks only; not a live or license acceptance).
 - Owner requires local-first validation before Git pushes. Automatic push/PR workflows are disabled; manual GitHub Actions runs require owner approval. No automatic cloud compute spending.
 - ChatGPT execution environment checked: cargo/rustc absent and DNS to crates.io and Rust distribution unavailable. Local Rust gate remains BLOCKED until an authorized runner is available. No new Rust implementation is included in this policy-only change.
+
+## Batch secure-foundation-01 (staging)
+- New constrained Unix socket IPC, pinned UID checks on both sides, bounded framing/deadlines/concurrency, daemon and MCP gateway allowlist intersection, fixture/explicit authorized OA modes, reuse of credential loader, process E2E and negative tests authored.
+- No local Rust toolchain available. This is a staging branch only; one hosted batch CI is authorized by the owner for validation. Do not merge into main until actual test and formatting evidence is reviewed. No automatic CI on main.
+- Tests use the same UID for convenience; actual distinct OS-user deployment and filesystem/egress boundary are not verified. No live OA calls, no Personal protocol, no persistent encrypted vault, OAuth, write approval, admin UI or production deployment.

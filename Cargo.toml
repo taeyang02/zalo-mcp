@@ -1,5 +1,12 @@
 [workspace]
-members = ["crates/policy", "crates/provider-oa", "apps/zalo-mcp", "apps/zalo-oa"]
+members = [
+    "crates/policy",
+    "crates/provider-oa",
+    "crates/ipc",
+    "apps/zalo-mcp",
+    "apps/zalo-oa",
+    "apps/zalo-daemon",
+]
 resolver = "3"
 
 [workspace.package]
@@ -9,9 +16,10 @@ version = "0.1.0"
 
 [workspace.dependencies]
 zalo-policy = { path = "crates/policy" }
+zalo-ipc = { path = "crates/ipc" }
 zalo-provider-oa = { path = "crates/provider-oa" }
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "macros", "transport-io"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "time", "sync"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "=0.13.2", default-features = false, features = ["rustls", "stream", "query"] }

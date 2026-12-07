@@ -24,3 +24,9 @@
 - [ ] Personal account: identify legitimate authorized API path; no restricted upstream source reuse or bypass of platform restrictions. If unavailable, report unsupported instead of promising parity.
 
 Do not mark tasks complete based solely on generated code. Every runtime gate requires actual evidence.
+
+## Batch secure-foundation-01
+- [x] Author local constrained IPC, daemon, gateway, dual conversation ACL, fixture and authorized OA provider wiring.
+- [x] Author framed transport negative tests and process-level smoke tests.
+- [ ] Batch CI, exact revision validation, independent review and separate OS identity E2E.
+- [ ] Remaining: persistent encrypted storage and key lifecycle, OAuth/remote MCP, approval/write operations, admin UI, license audit, live authorization and E2E. Do not mark complete based on source alone.

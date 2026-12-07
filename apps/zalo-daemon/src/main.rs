@@ -1,0 +1,262 @@
+#![forbid(unsafe_code)]
+
+use serde_json::json;
+use std::{
+    fs,
+    os::unix::fs::PermissionsExt,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
+use tokio::{
+    net::{UnixListener, UnixStream},
+    sync::Semaphore,
+    time::timeout,
+};
+use zalo_ipc::{
+    DEADLINE, ErrorCode, MAX_REQUEST, MAX_RESPONSE, Reply, Request, parse_allowlist, read_frame,
+    valid_id, verify_peer, write_frame,
+};
+use zalo_policy::{Action, Policy};
+use zalo_provider_oa::{MAX_PAGE, OaClient, load_token_file};
+
+enum Provider {
+    Fixture,
+    Oa(OaClient),
+}
+
+struct Core {
+    account: String,
+    allowed: Vec<String>,
+    policy: Policy,
+    provider: Provider,
+}
+
+impl Core {
+    fn mode(&self) -> &'static str {
+        match &self.provider {
+            Provider::Fixture => "synthetic_fixture",
+            Provider::Oa(_) => "official_oa",
+        }
+    }
+
+    async fn handle(&self, request: Request) -> Reply {
+        match request {
+            Request::Status => Reply::ok(json!({
+                "mode": self.mode(),
+                "account_id": self.account,
+                "connected": false,
+                "live_verified": false,
+                "writes_enabled": false,
+            })),
+            Request::List { account_id } => {
+                if account_id != self.account {
+                    return Reply::error(ErrorCode::AccessDenied);
+                }
+                // A configured ACL is not an enumeration of upstream conversations.
+                let conversations: Vec<_> = self
+                    .allowed
+                    .iter()
+                    .map(|id| json!({"id": id}))
+                    .collect();
+                Reply::ok(json!({
+                    "source": "configured_allowlist",
+                    "mode": self.mode(),
+                    "conversations": conversations,
+                }))
+            }
+            Request::Read {
+                account_id,
+                conversation_id,
+                offset,
+                limit,
+            } => {
+                if account_id != self.account
+                    || !self.policy.authorize(Action::Read, &conversation_id)
+                {
+                    return Reply::error(ErrorCode::AccessDenied);
+                }
+                if !(1..=MAX_PAGE).contains(&limit) || offset > 100_000 {
+                    return Reply::error(ErrorCode::InvalidRequest);
+                }
+                match &self.provider {
+                    Provider::Fixture => {
+                        let rows = [
+                            json!({"id":"fixture-1","text":"Synthetic data only"}),
+                            json!({"id":"fixture-2","text":"No live Zalo connection"}),
+                        ];
+                        let messages: Vec<_> = rows
+                            .into_iter()
+                            .skip(offset as usize)
+                            .take(limit as usize)
+                            .collect();
+                        Reply::ok(json!({"source":"synthetic_fixture","messages":messages}))
+                    }
+                    Provider::Oa(client) => match client
+                        .history(&conversation_id, offset, limit)
+                        .await
+                    {
+                        Ok(messages) => {
+                            Reply::ok(json!({"source":"official_oa","messages":messages}))
+                        }
+                        Err(_) => Reply::error(ErrorCode::ProviderUnavailable),
+                    },
+                }
+            }
+        }
+    }
+}
+
+async fn serve_one(mut stream: UnixStream, core: Arc<Core>) {
+    let operation = async {
+        let request = match read_frame::<Request>(&mut stream, MAX_REQUEST).await {
+            Ok(request) => request,
+            Err(_) => {
+                let reply = Reply::error(ErrorCode::InvalidRequest);
+                return write_frame(&mut stream, &reply, MAX_RESPONSE).await;
+            }
+        };
+        let reply = core.handle(request).await;
+        write_frame(&mut stream, &reply, MAX_RESPONSE).await
+    };
+    // No request content or provider errors are written to logs.
+    let _ = timeout(DEADLINE, operation).await;
+}
+
+fn env_required(name: &str) -> Result<String, String> {
+    std::env::var(name).map_err(|_| format!("missing configuration: {name}"))
+}
+
+fn bind(path: &Path) -> Result<UnixListener, Box<dyn std::error::Error>> {
+    if !path.is_absolute() {
+        return Err("socket path must be absolute".into());
+    }
+    let parent = path.parent().ok_or("missing socket directory")?;
+    let meta = fs::symlink_metadata(parent)?;
+    if !meta.is_dir() || meta.permissions().mode() & 0o027 != 0 {
+        return Err("socket directory must deny group write and all other access".into());
+    }
+    // Operator creates a trusted directory; never remove an arbitrary stale path.
+    let listener = UnixListener::bind(path)?;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o660))?;
+    Ok(listener)
+}
+
+async fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["--help"] {
+        eprintln!("Usage: zalo-daemon --fixture | --oa");
+        eprintln!("Set ZALO_SOCKET, ZALO_CLIENT_UID, ZALO_ACCOUNT_ID and ZALO_ALLOWED_IDS.");
+        return Ok(());
+    }
+    if args != ["--fixture"] && args != ["--oa"] {
+        return Err("choose explicit provider mode; use --help".into());
+    }
+    let socket = PathBuf::from(env_required("ZALO_SOCKET")?);
+    let uid: u32 = env_required("ZALO_CLIENT_UID")?.parse()?;
+    let account = env_required("ZALO_ACCOUNT_ID")?;
+    let allowed = parse_allowlist(&env_required("ZALO_ALLOWED_IDS")?)
+        .ok_or("invalid allowlist")?;
+    if !valid_id(&account) || allowed.iter().any(|id| id == &account) {
+        return Err("invalid account configuration".into());
+    }
+    let provider = if args == ["--fixture"] {
+        Provider::Fixture
+    } else {
+        let token = load_token_file(PathBuf::from(env_required("ZALO_OA_TOKEN_FILE")?))?;
+        Provider::Oa(OaClient::new(token, &account)?)
+    };
+    let core = Arc::new(Core {
+        account,
+        policy: Policy::new(allowed.clone()),
+        allowed,
+        provider,
+    });
+    let listener = bind(&socket)?;
+    let slots = Arc::new(Semaphore::new(8));
+    // No public listener. Every accepted stream is checked against a pinned OS UID.
+    loop {
+        let (stream, _) = listener.accept().await?;
+        if verify_peer(&stream, uid).is_err() {
+            continue;
+        }
+        let Ok(permit) = slots.clone().try_acquire_owned() else {
+            // Do not spawn unbounded tasks, even for authenticated peers.
+            drop(stream);
+            continue;
+        };
+        let core = core.clone();
+        tokio::spawn(async move {
+            let _permit = permit;
+            serve_one(stream, core).await;
+        });
+        // Yield for other tasks under a continuous connection flood.
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::main]
+async fn main() {
+    if let Err(error) = run().await {
+        eprintln!("zalo-daemon startup/accept failed: {error}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn core() -> Core {
+        Core {
+            account: "7".into(),
+            allowed: vec!["8".into()],
+            policy: Policy::new(vec!["8".into()]),
+            provider: Provider::Fixture,
+        }
+    }
+
+    #[tokio::test]
+    async fn cross_account_and_conversation_denied() {
+        let core = core();
+        for (account, conversation) in [("9", "8"), ("7", "9")] {
+            assert_eq!(
+                core.handle(Request::Read {
+                    account_id: account.into(),
+                    conversation_id: conversation.into(),
+                    offset: 0,
+                    limit: 1,
+                })
+                .await,
+                Reply::error(ErrorCode::AccessDenied)
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn fixture_pagination_and_bound() {
+        let core = core();
+        assert_eq!(
+            core.handle(Request::Read {
+                account_id: "7".into(),
+                conversation_id: "8".into(),
+                offset: 1,
+                limit: 1,
+            })
+            .await,
+            Reply::ok(json!({
+                "source":"synthetic_fixture",
+                "messages":[{"id":"fixture-2","text":"No live Zalo connection"}]
+            }))
+        );
+        assert_eq!(
+            core.handle(Request::Read {
+                account_id: "7".into(),
+                conversation_id: "8".into(),
+                offset: 0,
+                limit: 11,
+            })
+            .await,
+            Reply::error(ErrorCode::InvalidRequest)
+        );
+    }
+}
