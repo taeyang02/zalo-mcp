@@ -13,3 +13,5 @@ Initial record: 2026-12-07. This is an evidence register, not a completed audit.
 | Zalo Personal adapter | Not implemented | BLOCKED: authorized access path and platform terms review |
 
 For each future dependency or specification, record exact version/revision, origin, applicable license, required notices, purpose, reviewer, and approval evidence. Record uncertainty explicitly. Never claim a complete inventory before reviewing the resolved dependency graph. Project license remains undecided by owner.
+
+- OA adapter: independently authored against the official OA endpoints listed in `docs/OA_PROVIDER.md`; not live verified. Exact reqwest 0.13.2 API feature verified from https://github.com/seanmonstar/reqwest/blob/v0.13.2/Cargo.toml. Dependency license review is pending.

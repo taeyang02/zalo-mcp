@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
-use rmcp::{ServiceExt, handler::server::wrapper::Parameters, schemars, tool, tool_router, transport::stdio};
+use rmcp::{
+    ServiceExt, handler::server::wrapper::Parameters, schemars, tool, tool_router, transport::stdio,
+};
 use serde::Deserialize;
 use serde_json::json;
 use zalo_policy::{Action, Policy};
@@ -35,7 +37,9 @@ impl OfflineServer {
         json!({"source":"synthetic_fixture","conversations":conversations}).to_string()
     }
 
-    #[tool(description = "Read synthetic messages only, subject to an exact conversation allowlist.")]
+    #[tool(
+        description = "Read synthetic messages only, subject to an exact conversation allowlist."
+    )]
     fn zalo_read_messages(&self, Parameters(params): Parameters<ReadParams>) -> String {
         if !Policy::permits_limit(params.limit) {
             return json!({"ok":false,"error":"invalid_limit"}).to_string();
@@ -63,7 +67,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             std::process::exit(2);
         }
     };
-    let server = OfflineServer { policy: Policy::new(allowed) };
+    let server = OfflineServer {
+        policy: Policy::new(allowed),
+    };
     let service = server.serve(stdio()).await?;
     service.waiting().await?;
     Ok(())

@@ -197,14 +197,10 @@ fn decode_history(
 impl OaClient {
     pub fn new(token: Zeroizing<String>, expected_account: &str) -> Result<Self, Error> {
         let expected_account = parse_id(expected_account)?;
-        if token.is_empty()
-            || token.len() > 8192
-            || !token.bytes().all(|b| b.is_ascii_graphic())
-        {
+        if token.is_empty() || token.len() > 8192 || !token.bytes().all(|b| b.is_ascii_graphic()) {
             return Err(Error::InvalidToken);
         }
-        let mut header =
-            HeaderValue::from_str(token.as_str()).map_err(|_| Error::InvalidToken)?;
+        let mut header = HeaderValue::from_str(token.as_str()).map_err(|_| Error::InvalidToken)?;
         header.set_sensitive(true);
         let client = Client::builder()
             .https_only(true)
@@ -233,7 +229,10 @@ impl OaClient {
         if !response.status().is_success() {
             return Err(Error::Http(response.status().as_u16()));
         }
-        if response.content_length().is_some_and(|n| n > MAX_BODY as u64) {
+        if response
+            .content_length()
+            .is_some_and(|n| n > MAX_BODY as u64)
+        {
             return Err(Error::TooLarge);
         }
         let mut body = Zeroizing::new(Vec::new());
@@ -277,7 +276,16 @@ mod tests {
     #[test]
     fn ids_are_exact_and_canonical() {
         assert_eq!(parse_id("9007199254740993"), Ok(9007199254740993));
-        for invalid in ["", "0", "01", "+1", "-1", "1e4", " 1", "9223372036854775808"] {
+        for invalid in [
+            "",
+            "0",
+            "01",
+            "+1",
+            "-1",
+            "1e4",
+            " 1",
+            "9223372036854775808",
+        ] {
             assert_eq!(parse_id(invalid), Err(Error::InvalidId));
         }
         assert_eq!(wire_id(&json!(9007199254740993_u64)), Ok(9007199254740993));
@@ -285,8 +293,14 @@ mod tests {
 
     #[test]
     fn bounds_and_fixed_routes() {
-        assert_eq!(Route::Account.url(), "https://openapi.zalo.me/v2.0/oa/getoa");
-        assert_eq!(Route::History.url(), "https://openapi.zalo.me/v2.0/oa/conversation");
+        assert_eq!(
+            Route::Account.url(),
+            "https://openapi.zalo.me/v2.0/oa/getoa"
+        );
+        assert_eq!(
+            Route::History.url(),
+            "https://openapi.zalo.me/v2.0/oa/conversation"
+        );
         assert!(page(7, 0, 10).is_ok());
         assert_eq!(page(7, 0, 11), Err(Error::InvalidPage));
         assert_eq!(page(7, 0, 0), Err(Error::InvalidPage));
@@ -294,8 +308,24 @@ mod tests {
     }
 
     #[test]
+    fn history_query_preserves_large_ids() {
+        let data = page(9007199254740993, 0, 10).unwrap();
+        let request = Client::new()
+            .get(Route::History.url())
+            .query(&[("data", data.as_str())])
+            .build()
+            .unwrap();
+        let value = request.url().query_pairs().next().unwrap();
+        assert_eq!(value.0, "data");
+        assert_eq!(value.1, data);
+    }
+
+    #[test]
     fn rejects_bad_or_oversized_envelopes() {
-        assert_eq!(unpack(br#"{"error":-42,"data":{"secret":"do not log"}}"#), Err(Error::Api(-42)));
+        assert_eq!(
+            unpack(br#"{"error":-42,"data":{"secret":"do not log"}}"#),
+            Err(Error::Api(-42))
+        );
         assert_eq!(unpack(br#"{"data":[]}"#), Err(Error::Protocol));
         assert_eq!(unpack(br#"{"error":0}"#), Err(Error::Protocol));
         assert_eq!(unpack(&vec![b'x'; MAX_BODY + 1]), Err(Error::TooLarge));
@@ -303,9 +333,20 @@ mod tests {
 
     #[test]
     fn account_binding() {
-        assert_eq!(decode_account(&json!({"oaid":"7","name":"Demo"}), 7).unwrap().id, "7");
-        assert_eq!(decode_account(&json!({"oa_id":7,"name":"Demo"}), 8), Err(Error::AccountMismatch));
-        assert_eq!(decode_account(&json!({"oaid":"7","oa_id":8,"name":"Demo"}), 7), Err(Error::Protocol));
+        assert_eq!(
+            decode_account(&json!({"oaid":"7","name":"Demo"}), 7)
+                .unwrap()
+                .id,
+            "7"
+        );
+        assert_eq!(
+            decode_account(&json!({"oa_id":7,"name":"Demo"}), 8),
+            Err(Error::AccountMismatch)
+        );
+        assert_eq!(
+            decode_account(&json!({"oaid":"7","oa_id":8,"name":"Demo"}), 7),
+            Err(Error::Protocol)
+        );
     }
 
     #[test]
@@ -314,8 +355,18 @@ mod tests {
                          "type":"photo","url":"https://example.invalid/private","message":"hidden"});
         let messages = decode_history(&json!([row.clone()]), 7, 8, 1).unwrap();
         assert_eq!(messages[0].text, None);
-        assert!(!serde_json::to_string(&messages).unwrap().contains("example.invalid"));
-        assert_eq!(decode_history(&json!([row.clone()]), 7, 9, 1), Err(Error::ConversationMismatch));
-        assert_eq!(decode_history(&json!([row.clone(),row]), 7, 8, 1), Err(Error::Protocol));
+        assert!(
+            !serde_json::to_string(&messages)
+                .unwrap()
+                .contains("example.invalid")
+        );
+        assert_eq!(
+            decode_history(&json!([row.clone()]), 7, 9, 1),
+            Err(Error::ConversationMismatch)
+        );
+        assert_eq!(
+            decode_history(&json!([row.clone(), row]), 7, 8, 1),
+            Err(Error::Protocol)
+        );
     }
 }

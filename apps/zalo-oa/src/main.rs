@@ -32,7 +32,9 @@ fn token_from_file(path: PathBuf) -> Result<Zeroizing<String>, &'static str> {
         if raw.len() as u64 > MAX_TOKEN {
             return Err("token file too large");
         }
-        Ok(Zeroizing::new(raw.trim_end_matches(['\r', '\n']).to_owned()))
+        Ok(Zeroizing::new(
+            raw.trim_end_matches(['\r', '\n']).to_owned(),
+        ))
     }
 }
 
@@ -44,7 +46,9 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args == ["--help"] {
         eprintln!("Usage: zalo-oa account | history USER_ID [OFFSET COUNT]");
-        eprintln!("Requires ZALO_OA_ID and ZALO_OA_TOKEN_FILE. History also requires ZALO_OA_ALLOWED_USER_IDS.");
+        eprintln!(
+            "Requires ZALO_OA_ID and ZALO_OA_TOKEN_FILE. History also requires ZALO_OA_ALLOWED_USER_IDS."
+        );
         return Ok(());
     }
     let history = match args.as_slice() {
@@ -75,7 +79,9 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let token = token_from_file(PathBuf::from(env_required("ZALO_OA_TOKEN_FILE")?))?;
     let client = OaClient::new(token, &expected)?;
     let output = match history {
-        Some((user, offset, count)) => serde_json::to_value(client.history(user, offset, count).await?)?,
+        Some((user, offset, count)) => {
+            serde_json::to_value(client.history(user, offset, count).await?)?
+        }
         None => serde_json::to_value(client.account().await?)?,
     };
     println!("{}", serde_json::to_string(&output)?);

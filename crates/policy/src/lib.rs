@@ -24,7 +24,10 @@ impl Policy {
     pub fn authorize(&self, action: Action, conversation: &str) -> bool {
         action == Action::Read
             && !conversation.is_empty()
-            && self.allowed_conversations.iter().any(|id| id == conversation)
+            && self
+                .allowed_conversations
+                .iter()
+                .any(|id| id == conversation)
     }
 
     pub fn permits_limit(limit: u32) -> bool {

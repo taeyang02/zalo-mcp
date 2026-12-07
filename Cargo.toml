@@ -14,5 +14,5 @@ rmcp = { version = "=3.12.1", default-features = false, features = ["server", "m
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "=0.13.2", default-features = false, features = ["rustls", "stream"] }
+reqwest = { version = "=0.13.2", default-features = false, features = ["rustls", "stream", "query"] }
 zeroize = "1"

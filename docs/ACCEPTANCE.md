@@ -2,13 +2,13 @@
 
 Verdict: PARTIAL — NOT READY FOR PRODUCTION.
 
-- Repository initialized and offline fixture MCP/policy code authored.
-- Unit tests and offline subprocess smoke test authored, not executed in authoring environment.
-- Build, format, clippy, dependency audit, lockfile generation: BLOCKED by absent Rust toolchain and crates.io DNS in authoring runtime.
-- Live login, Personal/OA protocol integration, daemon separation, encrypted storage, OAuth, approvals, admin, deployment: NOT IMPLEMENTED.
-- No live Zalo credential used. No deployment to user server performed.
-- Repository currently public; do not commit secrets or live data. Recommend private visibility before real integration.
-- No upstream Zalo engine code intentionally copied in the initial offline scaffold. Prior research reviewed upstream material; no formal clean-room audit or independent provenance review has occurred.
-- Independent development policy and initial provenance ledger added; review and dependency license gate remain pending. Project license selection and platform terms review pending.
+- Offline MCP/policy foundation and independent read-only OA operator adapter authored.
+- First CI run [47775699828](https://github.com/taeyang02/zalo-mcp/actions/runs/47775699828) failed: reqwest 0.13.2 requires the opt-in query feature; rustfmt also reported differences. Build and MCP smoke were skipped; clippy hit the same compile error.
+- Follow-up: enable query feature, apply the rustfmt diffs from CI and add a no-network request encoding regression test. Re-run CI; no PASS asserted until the result is observed.
+- CI generated a temporary lockfile successfully, but no reviewed lockfile is committed. Dependency/license review, SBOM and advisory checks remain pending.
+- OA read-only HTTP adapter is implemented but not verified against live OA. No Personal integration, daemon separation, encrypted storage, OAuth, approval, admin or deployment yet.
+- No actual Zalo credential used or production deployment performed. No SSH access to the user server established.
+- Repository public; no live data/secrets in Git.
+- No upstream implementation intentionally copied; independent provenance review pending. Project license and platform authorization review pending.
 
-Next gate: on an isolated development host with Rust >=1.88 and crates.io access, generate Cargo.lock, inspect dependencies, run cargo fmt, then bash scripts/check.sh. Preserve actual logs; report failures and fix before advancing. Production gate requires independent review, live authorized test account and security validation.
+Next: verify follow-up CI and fix remaining errors; commit and review the lockfile, then implement restricted IPC and daemon isolation. Live and security gates remain mandatory.
