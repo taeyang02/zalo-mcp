@@ -2,7 +2,7 @@ name: Rust bootstrap checks
 on:
   workflow_dispatch:
   push:
-    branches: [batch/storage-integration-03]
+    branches: [batch/remote-mcp-04]
 
 permissions:
   contents: read

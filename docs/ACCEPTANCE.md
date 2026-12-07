@@ -43,3 +43,8 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 
 ### Batch 03 correction
 - [Run 47782222708](https://github.com/taeyang02/zalo-mcp/actions/runs/47782222708) for 4813d89: 23/23 unit tests, build, offline MCP, IPC fixture with and without cache, operator vault smoke, authorization, and inventory artifact passed. Clippy rejected a collapsible nested if; rustfmt rejected 10 diff hunks. This correction uses an explicit early return and match without changing audit denial semantics, and applies the exact rustfmt diff. Follow-up validation pending; no live Zalo or production clearance.
+
+## Batch 04 (staging)
+- Batch 03 run [47782719947](https://github.com/taeyang02/zalo-mcp/actions/runs/47782719947) for 89483dd passed all 23 unit tests, build, MCP/IPC/cache/vault smoke, ACL, Clippy and rustfmt.
+- Added SDK Streamable HTTP, loopback-only bind, RFC 9728 metadata and bearer challenge, HTTPS introspection against pinned issuer origin, exact resource audience, subject/client/scope/expiry checks, no token forwarding, bounded introspection response/concurrency, stateless legacy mode, host and Origin checks. Single configured OAuth principal and client only. Mock introspection and HTTP initialize test authored, no live identity provider tested.
+- CI for this staging revision pending. Authentik must provide verified introspection claims including exact resource URL audience, issuer, bearer token type, expiry, subject, client ID and zalo.read. Do not weaken validation if incompatible; confirm actual issuer/claims and resource indicator support before live test. No remote deployment, GPT client registration, live Zalo data, key rotation, rate-limit fairness, full security/dep audit or production acceptance.

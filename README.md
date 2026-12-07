@@ -34,3 +34,7 @@ See [encrypted cache and vault](docs/STORAGE.md). Rust >=1.89 and system OpenSSL
 ## Batch 03 staging
 
 See [cache integration and operator vault](docs/CACHE_INTEGRATION.md). No live integration is verified; use synthetic fixture only before release review.
+
+## Remote MCP staging
+
+See [Remote MCP and OAuth configuration](docs/REMOTE_MCP.md). Single-principal read-only HTTP transport; no verified live identity provider or ChatGPT connection yet.

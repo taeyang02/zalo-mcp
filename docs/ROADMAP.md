@@ -46,3 +46,9 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [x] Author opt-in cache, local search, key loading, metadata audit, retention and operator vault integration.
 - [ ] Combined batch CI; lockfile and license review; independent security review; key rotation and audited deployment.
 - [ ] Next: authenticated remote MCP/OAuth, scoped client identity, rate limits, approval workflow and admin UI.
+
+## Batch remote-mcp-04
+- [x] Batch 03 exact revision passed CI.
+- [x] Author single-principal HTTP resource server, OAuth metadata, strict introspection and local mock tests.
+- [ ] Combined CI, live Authentik compatibility, actual client OAuth discovery/registration, resource audience verification, dedicated isolated deployment and live authorized OA test.
+- [ ] License audit, multi-principal RBAC, fair rate limits, approval, admin and independent security review remain pending.

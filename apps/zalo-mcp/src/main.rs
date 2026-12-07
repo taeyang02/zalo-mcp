@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+mod remote;
+
 use rmcp::{
     ServiceExt, handler::server::wrapper::Parameters, schemars, tool, tool_router, transport::stdio,
 };
@@ -182,7 +184,7 @@ impl Gateway {
     }
 }
 
-async fn gateway() -> Result<(), Box<dyn std::error::Error>> {
+fn gateway_config() -> Result<Gateway, Box<dyn std::error::Error>> {
     let socket = PathBuf::from(std::env::var("ZALO_SOCKET")?);
     let daemon_uid = std::env::var("ZALO_DAEMON_UID")?.parse()?;
     let account = std::env::var("ZALO_ACCOUNT_ID")?;
@@ -191,14 +193,17 @@ async fn gateway() -> Result<(), Box<dyn std::error::Error>> {
     if !socket.is_absolute() || !valid_id(&account) || allowed.iter().any(|id| id == &account) {
         return Err("invalid gateway configuration".into());
     }
-    let gateway = Gateway {
+    Ok(Gateway {
         socket,
         daemon_uid,
         account,
         policy: Policy::new(allowed.clone()),
         allowed,
-    };
-    let service = gateway.serve(stdio()).await?;
+    })
+}
+
+async fn gateway() -> Result<(), Box<dyn std::error::Error>> {
+    let service = gateway_config()?.serve(stdio()).await?;
     service.waiting().await?;
     Ok(())
 }
@@ -209,11 +214,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args.len() == 1 && args[0] == "--gateway" {
         return gateway().await;
     }
+    if args.len() == 1 && args[0] == "--http" {
+        return remote::serve(gateway_config()?).await;
+    }
     let allowed = match args.as_slice() {
         [] => vec![],
         [flag] if flag == "--demo" => vec!["fixture-demo".into()],
         _ => {
-            eprintln!("Usage: zalo-mcp [--demo | --gateway]");
+            eprintln!("Usage: zalo-mcp [--demo | --gateway | --http]");
             std::process::exit(2);
         }
     };
