@@ -1,0 +1,11 @@
+[package]
+name = "zalo-oa"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+zalo-provider-oa.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true

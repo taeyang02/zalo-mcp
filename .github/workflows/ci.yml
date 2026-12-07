@@ -1,0 +1,47 @@
+name: Rust bootstrap checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          rustup update stable
+          rustup component add rustfmt clippy
+          rustc --version
+          cargo --version
+      - name: Resolve for bootstrap (release requires reviewed committed lockfile)
+        run: |
+          if [ ! -f Cargo.lock ]; then
+            cargo generate-lockfile
+            echo "::warning::Bootstrap only: Cargo.lock is not committed or reviewed"
+          fi
+      - name: Unit tests
+        run: cargo test --workspace --locked
+      - name: Build
+        run: cargo build --workspace --locked
+      - name: Offline MCP smoke
+        run: python3 scripts/smoke.py
+      - name: CLI denies unauthorized history before credentials
+        run: |
+          if ZALO_OA_ALLOWED_USER_IDS=123 target/debug/zalo-oa history 456 0 1; then
+            echo "unexpected authorization success"; exit 1
+          fi
+      - name: Clippy
+        if: success() || failure()
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Format
+        if: success() || failure()
+        run: cargo fmt --all -- --check

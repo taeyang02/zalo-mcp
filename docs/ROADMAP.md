@@ -1,0 +1,26 @@
+# Engineering backlog (ordered by release gate)
+
+## In progress — P0/P1
+- [x] Original Rust workspace, read-only fixture MCP and explicit allowlist policy.
+- [x] Independent development policy and initial provenance.
+- [x] Implement authorized OA identity and bounded history adapter and local operator CLI.
+- [x] Author parser/identity/ACL negative tests and CI bootstrap workflow.
+- [ ] Compile, fix warnings/format, run tests, verify actual CI result.
+- [ ] Commit and review Cargo.lock, cargo-deny policy, advisories, native dependency licenses and SBOM.
+
+## P2 — actual security boundary
+- [ ] Separate daemon with constrained IPC, peer credential checks, account/conversation/operation ACL.
+- [ ] MCP gateway authenticates clients and enforces equivalent ACL; no credentials accessible.
+- [ ] Local operator configuration, encrypted vault, per-account database and retention.
+- [ ] Offline integration and attack-path tests for malformed IPC, cross-account IDs, replay and resource exhaustion.
+
+## P3 — official integration
+- [ ] Review OA permissions and terms; provision isolated authorized test OA.
+- [ ] Live read-only E2E, error handling, rate limiting, token lifecycle.
+- [ ] Independent human approval for write actions, audit, negative tests; no writes until approved.
+- [ ] Admin UI, private deployment, monitoring.
+
+## Separate feasibility track
+- [ ] Personal account: identify legitimate authorized API path; no restricted upstream source reuse or bypass of platform restrictions. If unavailable, report unsupported instead of promising parity.
+
+Do not mark tasks complete based solely on generated code. Every runtime gate requires actual evidence.
