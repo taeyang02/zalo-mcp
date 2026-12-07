@@ -57,3 +57,6 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 ## Pilot release review
 - [Run 47788834760](https://github.com/taeyang02/zalo-mcp/actions/runs/47788834760) passed all steps, including expanded remote fixture HTTP-to-IPC, OAuth metadata preflight, build, previous smoke, lint and formatting. Live Authentik/GPT/Zalo still untested.
 - Actual dependency artifact 16045707324 downloaded and SHA-256 verified; 230 external packages matched lock/inventory by name/version. See DEPENDENCY_REVIEW.md for unresolved expressions/native obligations and exact hashes. No license clearance or vulnerability PASS; Cargo.lock not yet committed. Review-only branch, no hosted CI triggered.
+
+## Local debug checkpoint
+- Added developer-only STDIO fixture launcher, two Python subprocess-stub tests and local runbook. Sandbox tests 2/2 PASS; not a real Rust runtime or GPT connection. Rust toolchain and network unavailable in sandbox. No new Rust changes or hosted CI, no server deployment. Exact previous Linux CI remains green at 7304bcb; local macOS runtime and Codex actual tool calls remain pending.

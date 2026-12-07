@@ -62,3 +62,7 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [x] Download and verify exact dependency artifact; identify manual license review candidates.
 - [ ] Inspect exact packaged license files, native linkage and notices; approve exceptions, run advisories, generate SBOM and commit reviewed lockfile.
 - [ ] Isolated host deployment, live OAuth/ChatGPT fixture acceptance, authorized OA E2E remain blocked.
+
+## Local debug
+- [x] Author and exercise Python launcher with synthetic subprocess stubs (2/2).
+- [ ] Build exact CI dependencies on local developer machine, run real Rust gates, register local Codex MCP and verify tool calls. No live Zalo or deployment until approved gates.

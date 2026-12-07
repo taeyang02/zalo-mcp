@@ -42,3 +42,7 @@ See [Remote MCP and OAuth configuration](docs/REMOTE_MCP.md). Single-principal r
 ## Synthetic pilot
 
 See [isolated pilot runbook](docs/PILOT.md) and deploy/pilot examples. No deployment has occurred; live OAuth and GPT remain unverified.
+
+## Local debugging
+
+See [local fixture launcher and Codex runbook](docs/LOCAL_DEBUG.md). Developer-only synthetic STDIO setup; no public endpoint and no live Zalo data.
