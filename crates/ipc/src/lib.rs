@@ -27,6 +27,12 @@ pub enum Request {
         offset: u32,
         limit: u32,
     },
+    Search {
+        account_id: String,
+        conversation_id: String,
+        phrase: String,
+        limit: u32,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -37,6 +43,7 @@ pub enum ErrorCode {
     ProviderUnavailable,
     Transport,
     Busy,
+    StorageUnavailable,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq)]

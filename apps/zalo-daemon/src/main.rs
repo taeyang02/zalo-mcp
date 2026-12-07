@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 
+mod cache;
+
+use cache::Cache;
 use serde_json::json;
 use std::{
     fs,
@@ -18,6 +21,7 @@ use zalo_ipc::{
 };
 use zalo_policy::{Action, Policy};
 use zalo_provider_oa::{MAX_PAGE, OaClient, load_token_file};
+use zalo_storage::{AuditOperation, AuditOutcome, Message, Source, Store, Vault, load_key_file};
 
 enum Provider {
     Fixture,
@@ -29,6 +33,7 @@ struct Core {
     allowed: Vec<String>,
     policy: Policy,
     provider: Provider,
+    cache: Option<Arc<Cache>>,
 }
 
 impl Core {
@@ -39,6 +44,20 @@ impl Core {
         }
     }
 
+    async fn rejected(
+        &self,
+        operation: AuditOperation,
+        outcome: AuditOutcome,
+        code: ErrorCode,
+    ) -> Reply {
+        if let Some(cache) = &self.cache {
+            if let Err(error) = cache.audit(operation, outcome).await {
+                return Reply::error(error);
+            }
+        }
+        Reply::error(code)
+    }
+
     async fn handle(&self, request: Request) -> Reply {
         match request {
             Request::Status {} => Reply::ok(json!({
@@ -47,6 +66,7 @@ impl Core {
                 "connected": false,
                 "live_verified": false,
                 "writes_enabled": false,
+                "cache_enabled": self.cache.is_some(),
             })),
             Request::List { account_id } => {
                 if account_id != self.account {
@@ -70,10 +90,14 @@ impl Core {
                 if account_id != self.account
                     || !self.policy.authorize(Action::Read, &conversation_id)
                 {
-                    return Reply::error(ErrorCode::AccessDenied);
+                    return self
+                        .rejected(AuditOperation::Read, AuditOutcome::Denied, ErrorCode::AccessDenied)
+                        .await;
                 }
                 if !(1..=MAX_PAGE).contains(&limit) || offset > 100_000 {
-                    return Reply::error(ErrorCode::InvalidRequest);
+                    return self
+                        .rejected(AuditOperation::Read, AuditOutcome::Invalid, ErrorCode::InvalidRequest)
+                        .await;
                 }
                 match &self.provider {
                     Provider::Fixture => {
@@ -86,16 +110,83 @@ impl Core {
                             .skip(offset as usize)
                             .take(limit as usize)
                             .collect();
+                        if let Some(cache) = &self.cache {
+                            let rows = messages
+                                .iter()
+                                .filter_map(|row| {
+                                    Some(Message {
+                                        id: row.get("id")?.as_str()?.into(),
+                                        timestamp_ms: 0,
+                                        text: row.get("text")?.as_str()?.into(),
+                                    })
+                                })
+                                .collect();
+                            if let Err(error) = cache.record(conversation_id, rows).await {
+                                return Reply::error(error);
+                            }
+                        }
                         Reply::ok(json!({"source":"synthetic_fixture","messages":messages}))
                     }
                     Provider::Oa(client) => {
                         match client.history(&conversation_id, offset, limit).await {
                             Ok(messages) => {
+                                if let Some(cache) = &self.cache {
+                                    let rows = messages
+                                        .iter()
+                                        .filter_map(|row| {
+                                            Some(Message {
+                                                id: row.id.clone(),
+                                                timestamp_ms: i64::try_from(row.timestamp_ms).ok()?,
+                                                text: row.text.clone()?,
+                                            })
+                                        })
+                                        .collect();
+                                    if let Err(error) = cache.record(conversation_id, rows).await {
+                                        return Reply::error(error);
+                                    }
+                                }
                                 Reply::ok(json!({"source":"official_oa","messages":messages}))
                             }
-                            Err(_) => Reply::error(ErrorCode::ProviderUnavailable),
+                            Err(_) => {
+                                self.rejected(
+                                    AuditOperation::Read,
+                                    AuditOutcome::Unavailable,
+                                    ErrorCode::ProviderUnavailable,
+                                )
+                                .await
+                            }
                         }
                     }
+                }
+            }
+            Request::Search {
+                account_id,
+                conversation_id,
+                phrase,
+                limit,
+            } => {
+                if account_id != self.account
+                    || !self.policy.authorize(Action::Read, &conversation_id)
+                {
+                    return self
+                        .rejected(AuditOperation::Search, AuditOutcome::Denied, ErrorCode::AccessDenied)
+                        .await;
+                }
+                if Store::validate_search(&phrase, limit).is_err() {
+                    return self
+                        .rejected(AuditOperation::Search, AuditOutcome::Invalid, ErrorCode::InvalidRequest)
+                        .await;
+                }
+                let Some(cache) = &self.cache else {
+                    return Reply::error(ErrorCode::StorageUnavailable);
+                };
+                match cache.search(conversation_id, phrase, limit).await {
+                    Ok(messages) => Reply::ok(json!({
+                        "source": "local_cache",
+                        "mode": self.mode(),
+                        "messages": messages,
+                    })),
+                    Err(error) => Reply::error(error),
                 }
             }
         }
@@ -154,17 +245,42 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if !valid_id(&account) || allowed.iter().any(|id| id == &account) {
         return Err("invalid account configuration".into());
     }
-    let provider = if args == ["--fixture"] {
+    let fixture = args == ["--fixture"];
+    let provider = if fixture {
         Provider::Fixture
     } else {
-        let token = load_token_file(PathBuf::from(env_required("ZALO_OA_TOKEN_FILE")?))?;
+        let token = match (
+            std::env::var_os("ZALO_OA_TOKEN_FILE"),
+            std::env::var_os("ZALO_VAULT_DIR"),
+            std::env::var_os("ZALO_VAULT_KEY_FILE"),
+        ) {
+            (Some(path), None, None) => load_token_file(PathBuf::from(path))?,
+            (None, Some(dir), Some(key)) => {
+                let key = load_key_file(Path::new(&key))?;
+                let vault = Vault::open(Path::new(&dir), &key, &account)?;
+                vault.token()?.ok_or("vault has no token")?
+            }
+            _ => return Err("choose exactly one OA token source".into()),
+        };
         Provider::Oa(OaClient::new(token, &account)?)
+    };
+    let source = if fixture { Source::Fixture } else { Source::Oa };
+    let cache = match (
+        std::env::var_os("ZALO_CACHE_DIR"),
+        std::env::var_os("ZALO_CACHE_KEY_FILE"),
+    ) {
+        (None, None) => None,
+        (Some(dir), Some(key)) => {
+            Some(Cache::open(Path::new(&dir), Path::new(&key), &account, allowed.clone(), source)?)
+        }
+        _ => return Err("cache configuration incomplete".into()),
     };
     let core = Arc::new(Core {
         account,
         policy: Policy::new(allowed.clone()),
         allowed,
         provider,
+        cache,
     });
     let listener = bind(&socket)?;
     let slots = Arc::new(Semaphore::new(8));
@@ -207,6 +323,7 @@ mod tests {
             allowed: vec!["8".into()],
             policy: Policy::new(vec!["8".into()]),
             provider: Provider::Fixture,
+            cache: None,
         }
     }
 

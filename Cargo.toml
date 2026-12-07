@@ -18,6 +18,7 @@ version = "0.1.0"
 [workspace.dependencies]
 zalo-policy = { path = "crates/policy" }
 zalo-ipc = { path = "crates/ipc" }
+zalo-storage = { path = "crates/storage" }
 zalo-provider-oa = { path = "crates/provider-oa" }
 rmcp = { version = "=3.12.1", default-features = false, features = ["server", "macros", "transport-io"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "time", "sync"] }

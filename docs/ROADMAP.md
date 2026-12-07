@@ -40,3 +40,9 @@ Do not mark tasks complete based solely on generated code. Every runtime gate re
 - [ ] Verify new batch CI, review Cargo.lock and native notices, commit approved lockfile.
 - [ ] Integrate storage via bounded worker in daemon; opt-in caching, authenticated search, operator-only key provisioning/rotation and retention scheduling.
 - [ ] OAuth/Authentik, remote MCP, independent approval, admin and deployment remain unimplemented.
+
+## Batch storage-integration-03
+- [x] Incorporate Batch 02 rustfmt output; all 21 preceding unit tests passed, final format gate pending combined CI.
+- [x] Author opt-in cache, local search, key loading, metadata audit, retention and operator vault integration.
+- [ ] Combined batch CI; lockfile and license review; independent security review; key rotation and audited deployment.
+- [ ] Next: authenticated remote MCP/OAuth, scoped client identity, rate limits, approval workflow and admin UI.

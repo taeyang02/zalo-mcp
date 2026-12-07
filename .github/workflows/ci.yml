@@ -2,7 +2,7 @@ name: Rust bootstrap checks
 on:
   workflow_dispatch:
   push:
-    branches: [batch/encrypted-storage-02]
+    branches: [batch/storage-integration-03]
 
 permissions:
   contents: read
@@ -40,6 +40,8 @@ jobs:
         run: python3 scripts/smoke.py
       - name: Offline IPC and gateway smoke
         run: python3 scripts/ipc_smoke.py
+      - name: Offline operator vault smoke
+        run: python3 scripts/vault_smoke.py
       - name: CLI denies unauthorized history before credentials
         run: |
           output_file="$(mktemp)"

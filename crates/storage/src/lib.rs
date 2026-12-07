@@ -2,6 +2,9 @@
 
 //! Local encrypted cache and credential vault. No network, MCP or upstream protocol.
 
+mod keys;
+pub use keys::load_key_file;
+
 use rusqlite::{Connection, OpenFlags, params};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -148,6 +151,62 @@ pub struct Message {
     pub text: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    Fixture,
+    Oa,
+}
+
+impl Source {
+    fn file(self) -> &'static str {
+        match self {
+            Self::Fixture => "fixture-messages.db",
+            Self::Oa => "oa-messages.db",
+        }
+    }
+
+    fn binding(self) -> &'static str {
+        match self {
+            Self::Fixture => "fixture-cache",
+            Self::Oa => "oa-cache",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum AuditOperation {
+    Read,
+    Search,
+}
+
+impl AuditOperation {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Search => "search",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum AuditOutcome {
+    Allowed,
+    Denied,
+    Invalid,
+    Unavailable,
+}
+
+impl AuditOutcome {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Allowed => "allowed",
+            Self::Denied => "denied",
+            Self::Invalid => "invalid",
+            Self::Unavailable => "unavailable",
+        }
+    }
+}
+
 pub struct Store {
     conn: Connection,
     allowed: Vec<String>,
@@ -162,13 +221,40 @@ impl Store {
         allowed: Vec<String>,
         retention_ms: i64,
     ) -> Result<Self> {
+        Self::open_impl(dir, key, account, allowed, retention_ms, None)
+    }
+
+    pub fn open_scoped(
+        dir: &Path,
+        key: &Zeroizing<[u8; 32]>,
+        account: &str,
+        allowed: Vec<String>,
+        retention_ms: i64,
+        source: Source,
+    ) -> Result<Self> {
+        Self::open_impl(dir, key, account, allowed, retention_ms, Some(source))
+    }
+
+    fn open_impl(
+        dir: &Path,
+        key: &Zeroizing<[u8; 32]>,
+        account: &str,
+        allowed: Vec<String>,
+        retention_ms: i64,
+        source: Option<Source>,
+    ) -> Result<Self> {
         if !(1..=MAX_RETENTION_MS).contains(&retention_ms)
             || allowed.len() > 256
-            || allowed.iter().any(|id| !zalo_ipc::valid_id(id) || id == account)
+            || allowed
+                .iter()
+                .any(|id| !zalo_ipc::valid_id(id) || id == account)
         {
             return Err(Error::InvalidInput);
         }
-        let conn = open_db(dir, "messages.db", key, account, "messages")?;
+        let (name, binding) = source.map_or(("messages.db", "messages"), |source| {
+            (source.file(), source.binding())
+        });
+        let conn = open_db(dir, name, key, account, binding)?;
         conn.execute_batch(
             "BEGIN;
              CREATE TABLE IF NOT EXISTS messages (
@@ -180,6 +266,13 @@ impl Store {
                  text TEXT NOT NULL,
                  UNIQUE(conversation,message_id)
              );
+             CREATE TABLE IF NOT EXISTS audit_events (
+                 id INTEGER PRIMARY KEY,
+                 occurred_ms INTEGER NOT NULL,
+                 operation TEXT NOT NULL,
+                 outcome TEXT NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS audit_retention ON audit_events(occurred_ms);
              CREATE INDEX IF NOT EXISTS messages_retention ON messages(cached_ms);
              CREATE INDEX IF NOT EXISTS messages_history
                  ON messages(conversation,timestamp_ms,message_id);
@@ -223,20 +316,12 @@ impl Store {
         Ok(now_ms.saturating_sub(self.retention_ms))
     }
 
-    pub fn put(
-        &mut self,
-        conversation: &str,
-        messages: &[Message],
-        now_ms: i64,
-    ) -> Result<()> {
+    pub fn put(&mut self, conversation: &str, messages: &[Message], now_ms: i64) -> Result<()> {
         self.authorize(conversation)?;
         self.cutoff(now_ms)?;
         if messages.len() > MAX_LIMIT as usize
             || messages.iter().any(|m| {
-                m.id.is_empty()
-                    || m.id.len() > 256
-                    || m.text.len() > MAX_TEXT
-                    || m.timestamp_ms < 0
+                m.id.is_empty() || m.id.len() > 256 || m.text.len() > MAX_TEXT || m.timestamp_ms < 0
             })
         {
             return Err(Error::InvalidInput);
@@ -262,10 +347,43 @@ impl Store {
     }
 
     pub fn purge_expired(&self, now_ms: i64) -> Result<usize> {
+        let cutoff = self.cutoff(now_ms)?;
+        self.conn
+            .execute("DELETE FROM audit_events WHERE occurred_ms <= ?1", [cutoff])?;
         Ok(self.conn.execute(
             "DELETE FROM messages WHERE cached_ms <= ?1",
-            [self.cutoff(now_ms)?],
+            [cutoff],
         )?)
+    }
+
+    pub fn audit(
+        &self,
+        operation: AuditOperation,
+        outcome: AuditOutcome,
+        now_ms: i64,
+    ) -> Result<()> {
+        self.cutoff(now_ms)?;
+        self.conn.execute(
+            "INSERT INTO audit_events(occurred_ms,operation,outcome) VALUES(?1,?2,?3)",
+            params![now_ms, operation.as_str(), outcome.as_str()],
+        )?;
+        self.conn.execute(
+            "DELETE FROM audit_events WHERE id <=
+             (SELECT max(id)-10000 FROM audit_events)",
+            [],
+        )?;
+        Ok(())
+    }
+
+    pub fn validate_search(phrase: &str, limit: u32) -> Result<()> {
+        if !(1..=MAX_LIMIT).contains(&limit)
+            || phrase.len() > 256
+            || !phrase.chars().any(char::is_alphanumeric)
+            || phrase.chars().any(char::is_control)
+        {
+            return Err(Error::InvalidInput);
+        }
+        Ok(())
     }
 
     pub fn search(
@@ -277,13 +395,7 @@ impl Store {
     ) -> Result<Vec<Message>> {
         self.authorize(conversation)?;
         let cutoff = self.cutoff(now_ms)?;
-        if !(1..=MAX_LIMIT).contains(&limit)
-            || phrase.len() > 256
-            || !phrase.chars().any(char::is_alphanumeric)
-            || phrase.chars().any(char::is_control)
-        {
-            return Err(Error::InvalidInput);
-        }
+        Self::validate_search(phrase, limit)?;
         // Bind a literal phrase, not arbitrary FTS operators or SQL.
         let pattern = format!("\"{}\"", phrase.replace('"', "\"\""));
         let mut stmt = self.conn.prepare(
@@ -341,9 +453,11 @@ impl Vault {
 
         let value: Option<Vec<u8>> = self
             .conn
-            .query_row("SELECT token FROM credential WHERE singleton=1", [], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT token FROM credential WHERE singleton=1",
+                [],
+                |row| row.get(0),
+            )
             .optional()?;
         match value {
             Some(bytes) => {
@@ -392,10 +506,13 @@ mod tests {
     #[test]
     fn encrypted_cache_search_acl_and_retention() {
         let dir = private_dir();
-        let mut store =
-            Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
+        let mut store = Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
         store
-            .put("8", &[message("m1", "Tiếng Việt confidential-marker")], 2000)
+            .put(
+                "8",
+                &[message("m1", "Tiếng Việt confidential-marker")],
+                2000,
+            )
             .unwrap();
         assert_eq!(store.search("8", "tieng viet", 5, 2001).unwrap().len(), 1);
         assert!(store.search("9", "tieng", 5, 2001).is_err());
@@ -408,15 +525,18 @@ mod tests {
     #[test]
     fn wrong_key_wrong_account_and_plaintext_header_denied() {
         let dir = private_dir();
-        let mut store =
-            Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
+        let mut store = Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
         store
             .put("8", &[message("m1", "secret-marker-54321")], 2000)
             .unwrap();
         drop(store);
         let bytes = fs::read(dir.path().join("messages.db")).unwrap();
         assert!(!bytes.starts_with(b"SQLite format 3"));
-        assert!(!bytes.windows(b"secret-marker-54321".len()).any(|w| w == b"secret-marker-54321"));
+        assert!(
+            !bytes
+                .windows(b"secret-marker-54321".len())
+                .any(|w| w == b"secret-marker-54321")
+        );
         assert!(Store::open(dir.path(), &key(2), "7", vec![], 1000).is_err());
         assert!(matches!(
             Store::open(dir.path(), &key(1), "9", vec![], 1000),
@@ -427,8 +547,7 @@ mod tests {
     #[test]
     fn upsert_does_not_extend_retention_or_leak_old_search() {
         let dir = private_dir();
-        let mut store =
-            Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
+        let mut store = Store::open(dir.path(), &key(1), "7", vec!["8".into()], 1000).unwrap();
         store.put("8", &[message("m", "old text")], 2000).unwrap();
         store.put("8", &[message("m", "new text")], 2500).unwrap();
         assert!(store.search("8", "old", 5, 2501).unwrap().is_empty());
@@ -459,6 +578,34 @@ mod tests {
         let vault = Vault::open(dir.path(), &key(3), "7").unwrap();
         vault.clear().unwrap();
         assert!(vault.token().unwrap().is_none());
+    }
+
+    #[test]
+    fn scoped_cache_separates_modes_and_audit_contains_only_metadata() {
+        let dir = private_dir();
+        let mut fixture =
+            Store::open_scoped(dir.path(), &key(1), "7", vec!["8".into()], 1000, Source::Fixture)
+                .unwrap();
+        fixture.put("8", &[message("m", "fixture only")], 2000).unwrap();
+        fixture
+            .audit(AuditOperation::Search, AuditOutcome::Denied, 2001)
+            .unwrap();
+        let oa = Store::open_scoped(dir.path(), &key(1), "7", vec!["8".into()], 1000, Source::Oa)
+            .unwrap();
+        assert!(oa.search("8", "fixture", 1, 2001).unwrap().is_empty());
+        let event: (String, String) = fixture
+            .conn
+            .query_row("SELECT operation,outcome FROM audit_events", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(event, ("search".into(), "denied".into()));
+        fixture.purge_expired(3001).unwrap();
+        let count: i64 = fixture
+            .conn
+            .query_row("SELECT count(*) FROM audit_events", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
     }
 
     #[test]

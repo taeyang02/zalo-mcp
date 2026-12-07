@@ -30,3 +30,7 @@ See [local daemon and IPC](docs/IPC.md) for the new read-only gateway and fixtur
 ## Storage batch (staging)
 
 See [encrypted cache and vault](docs/STORAGE.md). Rust >=1.89 and system OpenSSL development libraries are required for this batch. Storage APIs are offline libraries pending daemon integration and verification. No live credentials are required for tests.
+
+## Batch 03 staging
+
+See [cache integration and operator vault](docs/CACHE_INTEGRATION.md). No live integration is verified; use synthetic fixture only before release review.
