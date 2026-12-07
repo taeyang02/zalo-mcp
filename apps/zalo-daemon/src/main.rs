@@ -41,7 +41,7 @@ impl Core {
 
     async fn handle(&self, request: Request) -> Reply {
         match request {
-            Request::Status => Reply::ok(json!({
+            Request::Status {} => Reply::ok(json!({
                 "mode": self.mode(),
                 "account_id": self.account,
                 "connected": false,
@@ -53,11 +53,8 @@ impl Core {
                     return Reply::error(ErrorCode::AccessDenied);
                 }
                 // A configured ACL is not an enumeration of upstream conversations.
-                let conversations: Vec<_> = self
-                    .allowed
-                    .iter()
-                    .map(|id| json!({"id": id}))
-                    .collect();
+                let conversations: Vec<_> =
+                    self.allowed.iter().map(|id| json!({"id": id})).collect();
                 Reply::ok(json!({
                     "source": "configured_allowlist",
                     "mode": self.mode(),
@@ -91,15 +88,14 @@ impl Core {
                             .collect();
                         Reply::ok(json!({"source":"synthetic_fixture","messages":messages}))
                     }
-                    Provider::Oa(client) => match client
-                        .history(&conversation_id, offset, limit)
-                        .await
-                    {
-                        Ok(messages) => {
-                            Reply::ok(json!({"source":"official_oa","messages":messages}))
+                    Provider::Oa(client) => {
+                        match client.history(&conversation_id, offset, limit).await {
+                            Ok(messages) => {
+                                Reply::ok(json!({"source":"official_oa","messages":messages}))
+                            }
+                            Err(_) => Reply::error(ErrorCode::ProviderUnavailable),
                         }
-                        Err(_) => Reply::error(ErrorCode::ProviderUnavailable),
-                    },
+                    }
                 }
             }
         }
@@ -154,8 +150,7 @@ async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let socket = PathBuf::from(env_required("ZALO_SOCKET")?);
     let uid: u32 = env_required("ZALO_CLIENT_UID")?.parse()?;
     let account = env_required("ZALO_ACCOUNT_ID")?;
-    let allowed = parse_allowlist(&env_required("ZALO_ALLOWED_IDS")?)
-        .ok_or("invalid allowlist")?;
+    let allowed = parse_allowlist(&env_required("ZALO_ALLOWED_IDS")?).ok_or("invalid allowlist")?;
     if !valid_id(&account) || allowed.iter().any(|id| id == &account) {
         return Err("invalid account configuration".into());
     }

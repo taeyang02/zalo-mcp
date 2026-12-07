@@ -23,3 +23,8 @@ Next: verify follow-up CI and fix remaining errors; commit and review the lockfi
 - New constrained Unix socket IPC, pinned UID checks on both sides, bounded framing/deadlines/concurrency, daemon and MCP gateway allowlist intersection, fixture/explicit authorized OA modes, reuse of credential loader, process E2E and negative tests authored.
 - No local Rust toolchain available. This is a staging branch only; one hosted batch CI is authorized by the owner for validation. Do not merge into main until actual test and formatting evidence is reviewed. No automatic CI on main.
 - Tests use the same UID for convenience; actual distinct OS-user deployment and filesystem/egress boundary are not verified. No live OA calls, no Personal protocol, no persistent encrypted vault, OAuth, write approval, admin UI or production deployment.
+
+### Batch CI correction
+
+- [Batch run 47777920940](https://github.com/taeyang02/zalo-mcp/actions/runs/47777920940) failed on a real security regression: internally tagged Serde unit variant `Status` accepted an unknown field despite `deny_unknown_fields`. Daemon tests (2/2) and Clippy passed; IPC tests (3/4) and rustfmt failed. Build/smoke were skipped.
+- Change `Status` to a strict empty struct variant, preserve the valid wire shape, extend negative cases and peer UID tests, apply the exact rustfmt diff, and strengthen the CLI authorization assertion. No tests disabled. Follow-up CI remains pending at authoring time; not production ready.

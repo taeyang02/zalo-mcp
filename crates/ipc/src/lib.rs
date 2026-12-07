@@ -16,8 +16,11 @@ pub const DEADLINE: Duration = Duration::from_secs(40);
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Request {
-    Status,
-    List { account_id: String },
+    // Empty struct variant: reject extra fields in internally tagged JSON.
+    Status {},
+    List {
+        account_id: String,
+    },
     Read {
         account_id: String,
         conversation_id: String,
@@ -143,8 +146,21 @@ mod tests {
 
     #[test]
     fn rejects_write_and_extra_fields() {
-        assert!(serde_json::from_str::<Request>(r#"{"op":"send"}"#).is_err());
-        assert!(serde_json::from_str::<Request>(r#"{"op":"status","token":"x"}"#).is_err());
+        for invalid in [
+            r#"{"op":"send"}"#,
+            r#"{"op":"status","token":"x"}"#,
+            r#"{"op":"status","op":"status"}"#,
+            r#"{"op":"list","account_id":"7","token":"x"}"#,
+            r#"{"op":"list","account_id":"7","account_id":"8"}"#,
+            r#"{"op":"read","account_id":"7","conversation_id":"8","offset":0,"limit":1,"extra":true}"#,
+            r#"{"op":"read","account_id":"7","conversation_id":"8","offset":0}"#,
+        ] {
+            assert!(serde_json::from_str::<Request>(invalid).is_err(), "{invalid}");
+        }
+        assert_eq!(
+            serde_json::from_str::<Request>(r#"{"op":"status"}"#).unwrap(),
+            Request::Status {}
+        );
     }
 
     #[tokio::test]
@@ -161,14 +177,25 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn peer_uid_must_match() {
+        let (a, _) = UnixStream::pair().unwrap();
+        let uid = a.peer_cred().unwrap().uid();
+        assert!(verify_peer(&a, uid).is_ok());
+        assert_eq!(
+            verify_peer(&a, uid ^ 1).unwrap_err().kind(),
+            io::ErrorKind::PermissionDenied
+        );
+    }
+
+    #[tokio::test]
     async fn frame_roundtrip() {
         let (mut a, mut b) = UnixStream::pair().unwrap();
-        write_frame(&mut a, &Request::Status, MAX_REQUEST)
+        write_frame(&mut a, &Request::Status {}, MAX_REQUEST)
             .await
             .unwrap();
         assert_eq!(
             read_frame::<Request>(&mut b, MAX_REQUEST).await.unwrap(),
-            Request::Status
+            Request::Status {}
         );
     }
 }

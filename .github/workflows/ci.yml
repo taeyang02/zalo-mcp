@@ -37,9 +37,12 @@ jobs:
         run: python3 scripts/ipc_smoke.py
       - name: CLI denies unauthorized history before credentials
         run: |
-          if ZALO_OA_ALLOWED_USER_IDS=123 target/debug/zalo-oa history 456 0 1; then
+          output_file="$(mktemp)"
+          trap 'rm -f "$output_file"' EXIT
+          if ZALO_OA_ALLOWED_USER_IDS=123 target/debug/zalo-oa history 456 0 1 >"$output_file" 2>&1; then
             echo "unexpected authorization success"; exit 1
           fi
+          grep -Fxq 'zalo-oa: conversation denied' "$output_file"
       - name: Clippy
         if: success() || failure()
         run: cargo clippy --workspace --all-targets --locked -- -D warnings

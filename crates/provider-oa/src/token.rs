@@ -34,4 +34,3 @@ pub fn load_token_file(path: PathBuf) -> Result<Zeroizing<String>, &'static str>
         ))
     }
 }
-

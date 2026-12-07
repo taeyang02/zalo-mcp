@@ -95,6 +95,9 @@ def main():
                                       "offset":0,"limit":1})["code"] == "access_denied"
                 assert request(path, {"op":"send"})["code"] == "invalid_request"
                 assert request(path, {"op":"status","extra":True})["code"] == "invalid_request"
+                assert request(path, {"op":"list","account_id":"7","extra":True})["code"] == "invalid_request"
+                assert request(path, {"op":"read","account_id":"7","conversation_id":"8",
+                                      "offset":0,"limit":1,"extra":True})["code"] == "invalid_request"
                 with socket.socket(socket.AF_UNIX) as conn:
                     conn.settimeout(5)
                     conn.connect(str(path))
